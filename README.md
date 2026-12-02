@@ -2,7 +2,7 @@
 
 > **Standalone Defensive AI Server Security Agent** — 12,000+ MITRE ATT&CK Detection Rules · Postman-Style Encrypted SSH Env Vault · Real-Time SOC Console · REA Artifact Triage · Bring Your Own DB (BYODB)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-amber.svg)](LICENSE)
+[![License: Non-Commercial](https://img.shields.io/badge/License-Non--Commercial-amber.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://www.python.org/)
 [![Docs: GitHub Pages](https://img.shields.io/badge/Docs-GitHub%20Pages-emerald.svg)](./docs/index.html)
 
@@ -49,6 +49,13 @@ python -m http.server 4173 --directory docs
 # Open http://127.0.0.1:4173
 ```
 
-## Responsible Defensive Use
+## Responsible Defensive Use & License
 
-Enixera-Sec-Bot is strictly for lawful defensive security operations, auditing, and hardening of servers and artifacts you own or are explicitly authorized to inspect. Built-in static secret checks are heuristic-only and do not replace dedicated secret scanners (`gitleaks`, `trufflehog`).
+Enixera-Sec-Bot is governed by the **[Enixera Non-Commercial & Lawful Defensive Use License](LICENSE)**:
+
+- **Personal & Internal Team Use Only:** Free for personal study and internal defensive auditing within your own team on infrastructure you own or are explicitly authorized to inspect.
+- **No Misuse / Unlawful Activity:** Strictly prohibited from any malicious, offensive, or unauthorized use.
+- **No Commercial Use or Resale:** Strictly prohibited from selling, reselling, commercial SaaS hosting, or any for-profit exploitation.
+- **Full Version & Commercial License:** For the **Full Version** or commercial/enterprise licensing, please contact the official **Enixera Page**.
+
+Built-in static secret checks are heuristic-only and do not replace dedicated secret scanners (`gitleaks`, `trufflehog`).

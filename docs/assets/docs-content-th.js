@@ -688,7 +688,7 @@ Register-ScheduledTask -TaskName "EnixeraSecBotDailyAudit" -Action $action -Trig
           {
             route: "/learn/0.3/reference/security-model",
             title: "โมเดลความปลอดภัย",
-            summary: "หลักการ Read-Only, การเข้ารหัส Fernet, ความเป็นส่วนตัว และสัญญาอนุญาต MIT",
+            summary: "หลักการ Read-Only, การเข้ารหัส Fernet, ความเป็นส่วนตัว และเงื่อนไข License",
             html: `
               <h1>โมเดลความปลอดภัยและความเป็นส่วนตัว</h1>
               <p class="lead">ออกแบบด้วยหลัก Defensive-First เพื่อให้ปลอดภัยต่อการรันบน Production Infrastructure</p>
@@ -702,8 +702,13 @@ Register-ScheduledTask -TaskName "EnixeraSecBotDailyAudit" -Action $action -Trig
                 <li><strong>Versioned Audit Trail</strong> — รายงานการสแกนถูกบันทึกแยกเวอร์ชัน <code>_v1</code>, <code>_v2</code> ไม่เขียนทับประวัติเดิม</li>
               </ol>
 
-              <h2>สัญญาอนุญาต (License)</h2>
-              <p>เผยแพร่ภายใต้ <strong>MIT License</strong> ใช้งาน แก้ไข และ Self-Host ได้อิสระ</p>
+              <h2>เงื่อนไขการใช้งาน (License)</h2>
+              <ul>
+                <li><strong>ใช้ส่วนตัวและภายในทีมเท่านั้น</strong> — อนุญาตให้ใช้งานส่วนตัวหรือภายในทีมของตนเองบนระบบที่ได้รับอนุญาตโดยชอบด้วยกฎหมาย</li>
+                <li><strong>ห้ามใช้ในทางที่ผิด</strong> — ห้ามนำไปใช้โจมตี ละเมิด หรือกระทำการใดๆ ที่ผิดกฎหมาย</li>
+                <li><strong>ห้ามนำไปขายหรือทำการค้า</strong> — ห้ามนำไปขายต่อ หาผลประโยชน์ หรือให้บริการเชิงพาณิชย์</li>
+                <li><strong>Full Version</strong> — หากต้องการใช้งานเวอร์ชันเต็มหรือสิทธิ์เชิงพาณิชย์ กรุณาติดต่อที่ <strong>Enixera Page</strong></li>
+              </ul>
             `,
           },
         ],

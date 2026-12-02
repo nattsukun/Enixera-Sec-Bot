@@ -7,7 +7,7 @@ name = "enixera-sec-bot"
 version = "0.3.0"
 description = "Standalone Defensive AI Server Security Agent — MITRE ATT&CK Detection Rules Engine, Postman-Style Encrypted SSH Env Vault, REA Artifact Triage, Real-Time SOC Console & Pluggable BYODB"
 readme = "README.md"
-license = { text = "MIT" }
+license = { text = "Enixera Non-Commercial Defensive License (Personal & Internal Team Use Only)" }
 requires-python = ">=3.10"
 dependencies = [
     "click>=8.0",

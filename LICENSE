@@ -1,17 +1,30 @@
-MIT License
+Enixera-Sec-Bot Non-Commercial & Lawful Defensive Use License (v1.0)
+Copyright (c) 2026 Enixera. All Rights Reserved.
 
-Copyright (c) 2026 Enixera Open Source Contributors
+1. PERMITTED USE (PERSONAL & INTERNAL TEAM ONLY)
+Permission is hereby granted, free of charge, to use, inspect, and modify this
+edition of Enixera-Sec-Bot ("the Software") solely for:
+  (a) Personal, non-commercial learning and security auditing; and
+  (b) Internal defensive security operations within your own private team or
+      organization on servers and assets that you own or have explicit written
+      authorization to test.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+2. PROHIBITED USE (NO MISUSE & NO COMMERCIAL EXPLOITATION)
+You may NOT, directly or indirectly:
+  (a) Misuse or Unlawful Use: Use the Software for any illegal, malicious,
+      offensive, unauthorized access, exploitation, or harmful activity.
+  (b) Commercial Use or Resale: Sell, resell, rent, lease, sublicense, host as
+      a paid SaaS/managed service, bundle into commercial products, or otherwise
+      use the Software for commercial gain or financial profit.
+  (c) Redistribution for Profit: Distribute modified or unmodified copies for
+      commercial purposes without prior written permission from Enixera.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+3. FULL VERSION & COMMERCIAL LICENSING
+If you wish to unlock the Full Version, enterprise integrations, priority
+support, or obtain a Commercial License for business/client/commercial use,
+please contact us directly via the official **Enixera Page**.
 
+4. DISCLAIMER OF WARRANTY
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
@@ -19,3 +32,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+-------------------------------------------------------------------------------
+สรุปเงื่อนไขการใช้งาน (ภาษาไทย)
+1. อนุญาตให้ใช้งานเพื่อการส่วนตัว หรือใช้ภายในทีมของตนเองเท่านั้น (Personal & Internal Team Use)
+2. ห้ามนำไปใช้ในทางที่ผิดกฎหมาย โจมตี หรือละเมิดระบบของผู้อื่นโดยเด็ดขาด
+3. ห้ามนำไปขายต่อ แสวงหาผลประโยชน์ หรือใช้ในเชิงพาณิชย์ทุกรูปแบบ
+4. หากต้องการใช้งาน Full Version หรือขออนุญาตใช้งานเชิงพาณิชย์ กรุณาติดต่อที่ Enixera Page

@@ -796,7 +796,7 @@ git push -u origin main`
           {
             route: "/learn/0.3/reference/security-model",
             title: "Security & Privacy Model",
-            summary: "Read-only guarantees, cryptographic vault specification, threat boundaries, and MIT license.",
+            summary: "Read-only guarantees, cryptographic vault specification, threat boundaries, and license terms.",
             html: `
               <h1>Security &amp; Privacy Model</h1>
               <p class="lead">Transparent defensive invariants engineered for safe operation on sensitive production infrastructure.</p>
@@ -813,8 +813,14 @@ git push -u origin main`
               <h2>Heuristic Disclaimer</h2>
               <p>Risk scores (0–100) and letter grades (A–F) are defensive prioritization heuristics derived from posture findings and log signatures. Always corroborate alerts with authoritative OS logs (<code>auditd</code>, Sysmon, cloud audit trails) and incident response procedures.</p>
 
-              <h2>License</h2>
-              <p>Released under the permissive <strong>MIT License</strong>. Free to self-host, fork, audit, and integrate into personal or enterprise defensive security workflows.</p>
+              <h2>License &amp; Acceptable Use</h2>
+              <p>Released under the <strong>Enixera Non-Commercial &amp; Lawful Defensive Use License</strong>:</p>
+              <ul>
+                <li><strong>Personal &amp; Internal Team Use Only</strong> — Permitted strictly for personal use and internal team defense on systems you own or have explicit authorization to audit.</li>
+                <li><strong>No Misuse / Unlawful Use</strong> — Strictly prohibited from any malicious, offensive, or unauthorized activity.</li>
+                <li><strong>No Commercial Use or Resale</strong> — Strictly prohibited from selling, reselling, commercial SaaS hosting, or for-profit exploitation.</li>
+                <li><strong>Full Version</strong> — To unlock the Full Version or obtain a Commercial License, please contact the official <strong>Enixera Page</strong>.</li>
+              </ul>
             `,
           },
         ],
