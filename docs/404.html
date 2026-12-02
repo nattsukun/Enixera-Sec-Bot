@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Redirecting — Enixera-Sec-Bot Docs</title>
+  <script>
+    (function () {
+      var p = window.location.pathname;
+      var marker = "/learn/";
+      var idx = p.indexOf(marker);
+      if (idx !== -1) {
+        var base = p.slice(0, idx) + "/";
+        var route = p.slice(idx);
+        window.location.replace(base + "#" + route);
+      } else {
+        window.location.replace("./#/learn/0.3/overview");
+      }
+    })();
+  </script>
+</head>
+<body>
+  <p>Redirecting to <a href="./#/learn/0.3/overview">Enixera-Sec-Bot Documentation</a>...</p>
+</body>
+</html>

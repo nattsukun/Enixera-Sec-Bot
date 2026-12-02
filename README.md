@@ -1,0 +1,54 @@
+# Enixera-Sec-Bot
+
+> **Standalone Defensive AI Server Security Agent** — 12,000+ MITRE ATT&CK Detection Rules · Postman-Style Encrypted SSH Env Vault · Real-Time SOC Console · REA Artifact Triage · Bring Your Own DB (BYODB)
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-amber.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://www.python.org/)
+[![Docs: GitHub Pages](https://img.shields.io/badge/Docs-GitHub%20Pages-emerald.svg)](./docs/index.html)
+
+**Enixera-Sec-Bot** is a standalone, read-only-by-default AI server security CLI, Real-Time SOC Operations Console, and Stdio MCP Server built for engineers and AI agents. Connect your **own database** (SQLite out of the box, PostgreSQL/Supabase, REST/NoSQL HTTP API, or Alert Webhooks) with zero vendor lock-in.
+
+## Highlights
+
+- **100% Standalone & Bring Your Own DB (BYODB):** Works immediately with local SQLite (`ENIXERA_DB_BACKEND=sqlite`), or connect PostgreSQL/Supabase (`migrations/001_init_postgres.sql`), any HTTP/NoSQL REST store (`ENIXERA_DB_HTTP_URL`), or Slack/Discord/Telegram alert webhooks (`ENIXERA_ALERT_WEBHOOK_URL`).
+- **MITRE ATT&CK Detection Rules Engine:** Ingest open-source Sigma, Elastic, Splunk, Anvilogic Forge, Sublime, and Panther rule catalogs into a sub-millisecond SQLite FTS5 index with 6 server-defense profiles.
+- **Postman-Style Encrypted Server / SSH / Env Vault:** Manage named servers (Host, SSH Port, User, SSH Key or Password encrypted at rest with Fernet AES-128), custom `{{VARIABLE}}` rows, and standard Postman v2 Environment JSON import/export (redacted by default).
+- **Read-Only Host & Remote Collectors:** Inspect local listening sockets, firewall status, and config hygiene, or deploy zero-dependency Bash (`collectors/collect_linux.sh`) & PowerShell (`collectors/collect_windows.ps1`) collectors to remote VPS/Docker/Nginx/Windows servers.
+- **Real-Time SOC Console & Log Watcher:** Live 2-second `psutil` CPU/RAM/Disk/Network/TCP sparklines + streaming MITRE-mapped log alerts over Server-Sent Events (`/api/stream`).
+- **REA (`morluto/rea`) Static Artifact Triage:** Inspect suspicious binaries, JavaScript/Electron apps, archives, and .NET assemblies safely without executing untrusted payloads.
+- **Agent-Native MCP Server:** 10-tool Stdio JSON-RPC 2.0 MCP Server (`enixera-sec-bot-mcp`) + portable `SKILL.md`.
+
+## Quickstart
+
+```bash
+# 1. Install standalone package (with SSH, Fernet encryption & live telemetry extras)
+pip install -e ".[ssh]"
+
+# 2. Copy environment template & choose your database backend
+cp .env.example .env
+
+# 3. Verify CLI & run a safe read-only host audit
+enixera-sec-bot --version
+enixera-sec-bot audit host
+
+# 4. Launch the Real-Time SOC Console (http://127.0.0.1:4788)
+enixera-sec-bot dashboard --port 4788
+```
+
+## Documentation Website (`github.io`)
+
+The interactive 3-column documentation portal lives in [`docs/`](./docs/index.html) and ships with `.github/workflows/pages.yml` ready for **GitHub Pages**:
+
+1. Push this repository to GitHub (`main` branch).
+2. Open **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+3. GitHub automatically publishes your documentation site at `https://<your-org>.github.io/Enixera-Sec-Bot/`.
+
+Preview docs locally:
+```bash
+python -m http.server 4173 --directory docs
+# Open http://127.0.0.1:4173
+```
+
+## Responsible Defensive Use
+
+Enixera-Sec-Bot is strictly for lawful defensive security operations, auditing, and hardening of servers and artifacts you own or are explicitly authorized to inspect. Built-in static secret checks are heuristic-only and do not replace dedicated secret scanners (`gitleaks`, `trufflehog`).

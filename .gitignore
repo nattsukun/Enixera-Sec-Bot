@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.enixera_vault/
+.enixera_sessions/
+.env
+.env.local
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/raw/*.xlsx
+reports/
+*.log

@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "enixera-sec-bot"
+version = "0.3.0"
+description = "Standalone Defensive AI Server Security Agent — MITRE ATT&CK Detection Rules Engine, Postman-Style Encrypted SSH Env Vault, REA Artifact Triage, Real-Time SOC Console & Pluggable BYODB"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = [
+    "click>=8.0",
+    "openpyxl>=3.1",
+]
+
+[project.optional-dependencies]
+ssh = [
+    "paramiko>=3.4",
+    "cryptography>=42.0",
+    "psutil>=5.9",
+]
+postgres = [
+    "psycopg[binary]>=3.1",
+]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+enixera-sec-bot = "enixera_sec_bot.cli:main"
+enixera-sec-bot-mcp = "enixera_sec_bot.mcp_server:main"
+
+[tool.setuptools.packages.find]
+include = ["enixera_sec_bot*"]
+
+[tool.setuptools.package-data]
+"enixera_sec_bot" = ["skills/*.md"]

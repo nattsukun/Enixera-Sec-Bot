@@ -1,0 +1,343 @@
+"""Defensive server log threat hunter mapped directly to the 12,007 MITRE ATT&CK catalog."""
+
+from __future__ import annotations
+
+import collections
+import re
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from enixera_sec_bot.core.rules_db import search_rules
+
+
+@dataclass(frozen=True)
+class DetectionSignature:
+    sig_id: str
+    title: str
+    severity: str
+    tactic: str
+    technique_ids: tuple[str, ...]
+    pattern: re.Pattern[str]
+    mitre_query: str
+    recommendation: str
+    threshold: int = 1
+
+
+SERVER_SIGNATURES: list[DetectionSignature] = [
+    DetectionSignature(
+        sig_id="SG-SSH-BRUTE",
+        title="Repeated SSH Authentication Failures (Brute-Force / Credential Stuffing)",
+        severity="high",
+        tactic="Credential Access",
+        technique_ids=("T1110.001", "T1021.004"),
+        pattern=re.compile(r"(Failed password for|Invalid user|authentication failure.*sshd)", re.I),
+        mitre_query="ssh brute force",
+        recommendation="Block offending source IPs via firewall/fail2ban, enforce SSH key-only login, and audit successful logins from the same IP.",
+        threshold=3,
+    ),
+    DetectionSignature(
+        sig_id="SG-SSH-ROOT-LOGIN",
+        title="Direct Root SSH Login Accepted",
+        severity="high",
+        tactic="Initial Access",
+        technique_ids=("T1078", "T1021.004"),
+        pattern=re.compile(r"Accepted (password|publickey|keyboard-interactive) for root from ", re.I),
+        mitre_query="ssh root login",
+        recommendation="Verify authorization immediately and set `PermitRootLogin no` in /etc/ssh/sshd_config.",
+    ),
+    DetectionSignature(
+        sig_id="SG-REV-SHELL-DEVTCP",
+        title="Interactive Reverse Shell / /dev/tcp Indicator",
+        severity="critical",
+        tactic="Execution",
+        technique_ids=("T1059.004", "T1071"),
+        pattern=re.compile(r"(/dev/tcp/\d|bash\s+-i\s+>&|nc(\.traditional)?\s+.*-e\s+/(bin/)?(ba)?sh|mkfifo\s+/tmp/)", re.I),
+        mitre_query="dev tcp reverse shell",
+        recommendation="Isolate the host/container immediately, capture volatile process/network evidence, and rotate all host credentials.",
+    ),
+    DetectionSignature(
+        sig_id="SG-CURL-PIPE-SH",
+        title="Remote Script Download Piped Directly to Shell",
+        severity="high",
+        tactic="Execution",
+        technique_ids=("T1059.004", "T1105"),
+        pattern=re.compile(r"(curl|wget)\s+[^\n|]{4,}\|\s*(sudo\s+)?(ba|z|da)?sh\b", re.I),
+        mitre_query="curl pipe bash",
+        recommendation="Inspect the remote URL, check child processes and newly dropped binaries, and enforce egress allowlisting.",
+    ),
+    DetectionSignature(
+        sig_id="SG-PS-ENCODED",
+        title="Encoded or Obfuscated PowerShell Execution",
+        severity="high",
+        tactic="Execution",
+        technique_ids=("T1059.001", "T1027"),
+        pattern=re.compile(r"(powershell(\.exe)?|pwsh).*(-enc|-encodedcommand|frombase64string|downloadstring\(|iex\s*\()", re.I),
+        mitre_query="encoded powershell",
+        recommendation="Decode the Base64 payload offline, review Event ID 4104 script block logs, and check parent process lineage.",
+    ),
+    DetectionSignature(
+        sig_id="SG-WIN-LSASS-DUMP",
+        title="Credential Access / LSASS Memory Dump Indicator",
+        severity="critical",
+        tactic="Credential Access",
+        technique_ids=("T1003.001",),
+        pattern=re.compile(r"(sekurlsa|mimikatz|comsvcs\.dll.*minidump|procdump.*lsass|ntdsutil.*ifm)", re.I),
+        mitre_query="lsass dump",
+        recommendation="Treat host as compromised: isolate endpoint, reset exposed accounts & krbtgt if AD-joined, and enable Credential Guard / PPL.",
+    ),
+    DetectionSignature(
+        sig_id="SG-LINUX-SHADOW-SUID",
+        title="Linux /etc/shadow Access or SUID/Sudoers Tampering",
+        severity="high",
+        tactic="Privilege Escalation",
+        technique_ids=("T1003.008", "T1548.001", "T1548.003"),
+        pattern=re.compile(r"(/etc/shadow|chmod\s+[u+]*[4s]|visudo|echo\s+.*>>\s*/etc/sudoers)", re.I),
+        mitre_query="etc shadow sudoers",
+        recommendation="Audit /etc/sudoers, SUID binaries (`find / -perm -4000`), and PAM/auditd logs for unauthorized privilege escalation.",
+    ),
+    DetectionSignature(
+        sig_id="SG-PERSIST-CRON-SYSTEMD",
+        title="Suspicious Cron or Systemd Service Persistence Modification",
+        severity="medium",
+        tactic="Persistence",
+        technique_ids=("T1053.003", "T1543.002"),
+        pattern=re.compile(r"(crontab\s+-e|/etc/cron\.(d|daily|hourly)|/etc/systemd/system/.*\.service|systemctl\s+enable\s+)", re.I),
+        mitre_query="cron systemd persistence",
+        recommendation="Diff recently created/modified cron jobs and systemd unit files against your infrastructure-as-code baseline.",
+    ),
+    DetectionSignature(
+        sig_id="SG-WEB-SQLI",
+        title="Web Application SQL Injection Probe / Exploit",
+        severity="high",
+        tactic="Initial Access",
+        technique_ids=("T1190",),
+        pattern=re.compile(r"(union(\+|%20|\s)+select|'\s*or\s*'1'\s*=\s*'1|xp_cmdshell|information_schema\.tables|sleep\(\d+\))", re.I),
+        mitre_query="sql injection",
+        recommendation="Check application response codes (200 vs 400/403), enforce parameterized queries, and tighten WAF/rate limits.",
+    ),
+    DetectionSignature(
+        sig_id="SG-WEB-TRAVERSAL",
+        title="Web Path Traversal / Local File Inclusion Attempt",
+        severity="high",
+        tactic="Initial Access",
+        technique_ids=("T1190", "T1083"),
+        pattern=re.compile(r"(\.\./\.\./|\.\.%2f\.\.%2f|/etc/passwd|/proc/self/environ|win\.ini)", re.I),
+        mitre_query="path traversal",
+        recommendation="Verify target route rejects relative path segments, check HTTP response sizes, and patch affected web handlers.",
+    ),
+    DetectionSignature(
+        sig_id="SG-WEB-SHELL",
+        title="Potential Web Shell Upload or Command Execution",
+        severity="critical",
+        tactic="Persistence",
+        technique_ids=("T1505.003", "T1190"),
+        pattern=re.compile(r"(eval\s*\(\s*(base64_decode|\$_(POST|GET|REQUEST))|(\b(c99|r57|wso|b374k|webshell|shell)\.php\b)|\.php\?cmd=)", re.I),
+        mitre_query="web shell",
+        recommendation="Quarantine the web root file, triage the binary/script with REA, check file creation timestamps, and patch upload validation.",
+    ),
+    DetectionSignature(
+        sig_id="SG-WEB-JNDI-SSRF",
+        title="Log4Shell JNDI Injection or Cloud Metadata SSRF Attempt",
+        severity="critical",
+        tactic="Initial Access",
+        technique_ids=("T1190", "T1552.005"),
+        pattern=re.compile(r"(\$\{jndi:(ldap|ldaps|rmi|dns)://|169\.254\.169\.254/latest/meta-data|metadata\.google\.internal)", re.I),
+        mitre_query="jndi metadata ssrf",
+        recommendation="Confirm IMDSv2 enforcement on cloud hosts, patch Java/Log4j dependencies, and inspect outbound LDAP/DNS logs.",
+    ),
+    DetectionSignature(
+        sig_id="SG-DOCKER-ESCAPE",
+        title="Container Escape / Privileged Docker Socket Indicator",
+        severity="critical",
+        tactic="Privilege Escalation",
+        technique_ids=("T1611", "T1610"),
+        pattern=re.compile(r"(/var/run/docker\.sock|nsenter\s+--target\s+1|docker\s+run.*--privileged|chroot\s+/host)", re.I),
+        mitre_query="container escape docker",
+        recommendation="Terminate untrusted privileged containers, revoke mounted docker.sock access, and audit host namespace boundaries.",
+    ),
+    DetectionSignature(
+        sig_id="SG-K8S-RBAC-ABUSE",
+        title="Kubernetes Cluster-Admin Binding or Pod Exec Abuse",
+        severity="high",
+        tactic="Privilege Escalation",
+        technique_ids=("T1078.004", "T1609"),
+        pattern=re.compile(r"(cluster-admin|pods/exec|create.*clusterrolebinding|kubectl\s+get\s+secrets\s+--all-namespaces)", re.I),
+        mitre_query="kubernetes cluster admin exec",
+        recommendation="Audit K8s RBAC bindings, rotate exposed service-account tokens, and enable Kubernetes admission policies.",
+    ),
+    DetectionSignature(
+        sig_id="SG-DEFENSE-IMPAIR",
+        title="Defense Impairment or Log Clearing Activity",
+        severity="critical",
+        tactic="Defense Impairment",
+        technique_ids=("T1562.001", "T1070.002", "T1562.004"),
+        pattern=re.compile(r"(wevtutil\s+cl\b|history\s+-c|ufw\s+disable|systemctl\s+(stop|disable)\s+(auditd|firewalld|fail2ban)|setenforce\s+0|Set-MpPreference\s+-DisableRealtimeMonitoring)", re.I),
+        mitre_query="disable firewall auditd clear log",
+        recommendation="Investigate immediately as high-confidence adversary defense evasion; restore logging/firewall and inspect remote SIEM copies.",
+    ),
+    DetectionSignature(
+        sig_id="SG-CRYPTOMINER",
+        title="Unauthorized Cryptominer / Stratum Pool Activity",
+        severity="high",
+        tactic="Impact",
+        technique_ids=("T1496",),
+        pattern=re.compile(r"(stratum\+tcp://|xmrig|minerd|cryptonight|pool\.minexmr|hashvault\.pro)", re.I),
+        mitre_query="cryptominer xmrig",
+        recommendation="Kill miner processes, inspect cron/systemd/container persistence, and trace the initial access vector.",
+    ),
+    DetectionSignature(
+        sig_id="SG-EXFIL-SENSITIVE",
+        title="Potential Data Staging or Exfiltration of Sensitive Server Data",
+        severity="high",
+        tactic="Exfiltration",
+        technique_ids=("T1560", "T1048", "T1041"),
+        pattern=re.compile(r"(tar\s+-[a-z]*c[a-z]*\s+.*(/etc/|\.ssh|pg_dump|mysqldump)|curl\s+.*(-T|--upload-file)\s+|rclone\s+(copy|sync)\s+)", re.I),
+        mitre_query="exfiltration archive curl",
+        recommendation="Confirm whether backup transfer was authorized; inspect destination domains/IPs and revoke potentially leaked keys.",
+    ),
+    DetectionSignature(
+        sig_id="SG-LATERAL-MOVEMENT",
+        title="Suspicious Remote Execution / Lateral Movement Tooling",
+        severity="high",
+        tactic="Lateral Movement",
+        technique_ids=("T1021.002", "T1021.006", "T1047"),
+        pattern=re.compile(r"(psexec|wmiexec|smbexec|evil-winrm|sshpass\s+-p\s+|winrs\s+-r:)", re.I),
+        mitre_query="lateral movement psexec winrm",
+        recommendation="Audit source/destination hosts, check Kerberos/NTLM/SSH lateral sessions, and segment administrative protocols.",
+    ),
+]
+
+IP_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
+
+
+def _enrich_mitre_rules(sig: DetectionSignature, db_path: str | Path | None = None) -> list[dict[str, Any]]:
+    try:
+        res = search_rules(
+            query=sig.mitre_query,
+            technique_id=sig.technique_ids[0] if sig.technique_ids else "",
+            limit=3,
+            db_path=db_path,
+        )
+        if res["rules"]:
+            return [
+                {
+                    "rule_id": r["rule_id"],
+                    "title": r["title"],
+                    "source": r["source"],
+                    "severity": r["severity"],
+                    "source_url": r["source_url"],
+                }
+                for r in res["rules"]
+            ]
+        # Fallback to technique-only lookup if FTS query is too narrow
+        if sig.technique_ids:
+            res2 = search_rules(
+                technique_id=sig.technique_ids[0],
+                limit=3,
+                db_path=db_path,
+            )
+            return [
+                {
+                    "rule_id": r["rule_id"],
+                    "title": r["title"],
+                    "source": r["source"],
+                    "severity": r["severity"],
+                    "source_url": r["source_url"],
+                }
+                for r in res2["rules"]
+            ]
+    except Exception:
+        return []
+    return []
+
+
+def scan_log_paths(
+    paths: list[str | Path],
+    max_lines_per_file: int = 50000,
+    enrich_catalog: bool = True,
+    db_path: str | Path | None = None,
+) -> dict[str, Any]:
+    """Scan one or more server log files or directories for MITRE ATT&CK indicators."""
+    files: list[Path] = []
+    for raw in paths:
+        p = Path(raw)
+        if p.is_file():
+            files.append(p)
+        elif p.is_dir():
+            for child in sorted(p.rglob("*")):
+                if child.is_file() and child.suffix.lower() in (
+                    ".log", ".txt", ".json", ".jsonl", ".csv", ".syslog", ""
+                ):
+                    files.append(child)
+        else:
+            raise FileNotFoundError(f"Log path not found: {p}")
+
+    hits_by_sig: dict[str, list[dict[str, Any]]] = collections.defaultdict(list)
+    ip_counter: collections.Counter[str] = collections.Counter()
+    total_lines = 0
+
+    for fpath in files:
+        try:
+            with fpath.open("r", encoding="utf-8", errors="replace") as fh:
+                for line_no, line in enumerate(fh, start=1):
+                    if line_no > max_lines_per_file:
+                        break
+                    total_lines += 1
+                    stripped = line.strip()
+                    if not stripped:
+                        continue
+                    for sig in SERVER_SIGNATURES:
+                        if sig.pattern.search(stripped):
+                            ips = IP_RE.findall(stripped)
+                            for ip in ips:
+                                ip_counter[ip] += 1
+                            hits_by_sig[sig.sig_id].append(
+                                {
+                                    "file": str(fpath),
+                                    "line": line_no,
+                                    "excerpt": stripped[:260],
+                                    "ips": ips[:5],
+                                }
+                            )
+        except OSError:
+            continue
+
+    findings: list[dict[str, Any]] = []
+    sig_lookup = {s.sig_id: s for s in SERVER_SIGNATURES}
+    for sig_id, matches in hits_by_sig.items():
+        sig = sig_lookup[sig_id]
+        if len(matches) < sig.threshold:
+            continue
+        matched_rules = _enrich_mitre_rules(sig, db_path=db_path) if enrich_catalog else []
+        top_ips = collections.Counter(ip for m in matches for ip in m["ips"]).most_common(5)
+        findings.append(
+            {
+                "id": sig.sig_id,
+                "category": "log_detection",
+                "severity": sig.severity,
+                "tactic": sig.tactic,
+                "title": sig.title,
+                "match_count": len(matches),
+                "technique_ids": list(sig.technique_ids),
+                "top_source_ips": [{"ip": ip, "hits": cnt} for ip, cnt in top_ips],
+                "evidence": f"{matches[0]['file']}:{matches[0]['line']} -> {matches[0]['excerpt']}",
+                "sample_matches": matches[:5],
+                "matched_mitre_rules": matched_rules,
+                "recommendation": sig.recommendation,
+            }
+        )
+
+    sev_order = {"critical": 5, "high": 4, "medium": 3, "low": 2, "info": 1}
+    findings.sort(key=lambda f: (-sev_order.get(f["severity"], 0), -f["match_count"]))
+
+    return {
+        "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "files_scanned": [str(f) for f in files],
+        "total_files": len(files),
+        "total_lines_scanned": total_lines,
+        "findings_count": len(findings),
+        "top_flagged_ips": [{"ip": ip, "hits": cnt} for ip, cnt in ip_counter.most_common(10)],
+        "findings": findings,
+    }

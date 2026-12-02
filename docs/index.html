@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Enixera-Sec-Bot Docs — Standalone AI Server Security Agent</title>
+  <meta name="description" content="Official documentation for Enixera-Sec-Bot: standalone AI server security CLI, MCP server, MITRE ATT&CK FTS5 rules engine, Postman-style encrypted SSH vault, and Bring-Your-Own-DB SOC console." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0d12'/%3E%3Cpath d='M16 4L27 8.5V16.5C27 22.8 22.1 27.6 16 29C9.9 27.6 5 22.8 5 16.5V8.5L16 4Z' fill='none' stroke='%23e5a93c' stroke-width='2.4'/%3E%3Cpath d='M11.5 16.2L14.6 19.3L20.8 13.1' fill='none' stroke='%2338bdf8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./assets/styles.css" />
+</head>
+<body>
+  <!-- Sticky Topbar -->
+  <header class="topbar" role="banner">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <button class="icon-btn mobile-only" id="mobile-menu-btn" aria-label="Toggle navigation" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <a class="brand" href="#/learn/0.3/overview">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 32 32" fill="none">
+              <path d="M16 3L28 8V16.5C28 23.3 22.7 28.4 16 30C9.3 28.4 4 23.3 4 16.5V8L16 3Z" stroke="var(--accent)" stroke-width="2.3"/>
+              <path d="M11 16.2L14.5 19.7L21.5 12.7" stroke="var(--accent-2)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="brand-name">Enixera-Sec-Bot</span>
+          <span class="version-pill">v0.3</span>
+        </a>
+        <nav class="top-links" aria-label="Primary sections">
+          <a href="#/learn/0.3/overview" data-top="learn" id="top-link-learn">Learn</a>
+          <a href="#/learn/0.3/tutorial/byodb" data-top="byodb" id="top-link-byodb">Connect DB</a>
+          <a href="#/learn/0.3/tutorial/deploy" data-top="deploy" id="top-link-deploy">Deploy</a>
+          <a href="#/learn/0.3/reference/cli-mcp" data-top="reference" id="top-link-reference">Reference</a>
+        </nav>
+      </div>
+
+      <div class="topbar-right">
+        <button class="search-trigger" id="open-search-btn" type="button" aria-label="Search documentation">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <span class="search-placeholder" id="search-placeholder">Search docs...</span>
+          <kbd class="kbd">Ctrl K</kbd>
+        </button>
+        <button class="lang-btn" id="lang-toggle-btn" type="button" aria-label="Switch language (EN / TH)" title="Switch English / ภาษาไทย">
+          <span class="lang-pill" id="lang-en">EN</span>
+          <span class="lang-sep">/</span>
+          <span class="lang-pill" id="lang-th">TH</span>
+        </button>
+        <button class="icon-btn" id="theme-toggle-btn" type="button" aria-label="Toggle color theme" title="Toggle Dark / Light mode">
+          <svg class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <svg class="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+
+  <!-- 3-Column Documentation Shell -->
+  <div class="docs-shell">
+    <!-- Left Navigation Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Documentation navigation">
+      <div class="sidebar-inner" id="sidebar-nav"></div>
+      <div class="sidebar-footer">
+        <div class="sidebar-meta">
+          <span>MIT Open Source</span>
+          <span>100% Standalone · BYODB</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Center Reading Column -->
+    <main class="content-wrap" id="main-content" tabindex="-1">
+      <div class="breadcrumbs" id="breadcrumbs"></div>
+      <article class="prose" id="doc-article"></article>
+      <nav class="pager" id="doc-pager" aria-label="Chapter navigation"></nav>
+      <footer class="doc-footer">
+        <p id="doc-footer-text">Enixera-Sec-Bot Documentation · Open-Source Defensive Security Toolkit · MIT License</p>
+      </footer>
+    </main>
+
+    <!-- Sticky Right On-This-Page TOC -->
+    <aside class="toc-col" aria-label="On this page">
+      <div class="toc-sticky">
+        <div class="toc-title" id="toc-title">On this page</div>
+        <ul class="toc-list" id="toc-list"></ul>
+        <div class="toc-card">
+          <div class="toc-card-title" id="toc-card-title">Bring Your Own DB</div>
+          <p id="toc-card-desc">Runs locally with SQLite out of the box, or plug in PostgreSQL, Supabase, HTTP-NoSQL, or Webhooks.</p>
+          <a href="#/learn/0.3/tutorial/byodb" class="toc-card-link" id="toc-card-link">Configure DB &rarr;</a>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Ctrl+K Search Modal -->
+  <div class="search-modal" id="search-modal" hidden role="dialog" aria-modal="true" aria-label="Search documentation">
+    <div class="search-backdrop" id="search-backdrop"></div>
+    <div class="search-dialog">
+      <div class="search-input-row">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input type="text" id="search-input" placeholder="Search guides, CLI commands, BYODB, deploy, MITRE..." autocomplete="off" />
+        <button class="kbd-btn" id="close-search-btn" type="button">ESC</button>
+      </div>
+      <div class="search-results" id="search-results"></div>
+      <div class="search-footer">
+        <span><kbd>&uarr;</kbd> <kbd>&darr;</kbd> to navigate</span>
+        <span><kbd>Enter</kbd> to open</span>
+        <span><kbd>Esc</kbd> to close</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="./assets/docs-content.js"></script>
+  <script src="./assets/docs-content-th.js"></script>
+  <script src="./assets/app.js"></script>
+</body>
+</html>

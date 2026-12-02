@@ -1,0 +1,390 @@
+"""Read-only defensive host posture auditor & remote server audit script generator.
+
+Strictly READ-ONLY: inspects local host ports, firewall state, startup/cron
+persistence surfaces, and optional config directories (SSH, .env, Docker)
+without modifying any system settings.
+"""
+
+from __future__ import annotations
+
+import os
+import platform
+import re
+import socket
+import subprocess
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+RISKY_PUBLIC_PORTS: dict[int, dict[str, Any]] = {
+    21: {"service": "FTP", "severity": "high", "techniques": ["T1190", "T1021"], "advice": "Disable plaintext FTP; use SFTP over SSH with key auth."},
+    22: {"service": "SSH", "severity": "medium", "techniques": ["T1021.004", "T1110.001"], "advice": "Restrict SSH by firewall/VPN/allowlist, disable root & password auth, enforce fail2ban/keys."},
+    23: {"service": "Telnet", "severity": "critical", "techniques": ["T1021", "T1040"], "advice": "Disable Telnet immediately; credentials traverse plaintext."},
+    135: {"service": "MSRPC", "severity": "medium", "techniques": ["T1021.002", "T1047"], "advice": "Block TCP 135 at host/edge firewall from untrusted networks."},
+    445: {"service": "SMB", "severity": "high", "techniques": ["T1021.002", "T1190"], "advice": "Never expose SMB 445 publicly; restrict to internal VLAN/VPN."},
+    1433: {"service": "MSSQL", "severity": "high", "techniques": ["T1190", "T1078"], "advice": "Bind MSSQL to private interface/loopback and enforce firewall rules."},
+    2375: {"service": "Docker Daemon (Unencrypted)", "severity": "critical", "techniques": ["T1610", "T1611"], "advice": "Disable TCP 2375 immediately; use Unix socket or mTLS TCP 2376."},
+    3306: {"service": "MySQL/MariaDB", "severity": "high", "techniques": ["T1190", "T1078"], "advice": "Bind MySQL to 127.0.0.1 or private VPC subnet only."},
+    3389: {"service": "RDP", "severity": "high", "techniques": ["T1021.001", "T1110"], "advice": "Place RDP behind VPN/Zero-Trust gateway and enforce NLA + MFA."},
+    5432: {"service": "PostgreSQL", "severity": "high", "techniques": ["T1190", "T1078"], "advice": "Bind PostgreSQL to localhost/private subnet; require scram-sha-256 & TLS."},
+    5900: {"service": "VNC", "severity": "high", "techniques": ["T1021.005"], "advice": "Tunnel VNC over SSH/VPN; never expose 5900 directly."},
+    6379: {"service": "Redis", "severity": "critical", "techniques": ["T1190", "T1059"], "advice": "Bind Redis to 127.0.0.1, enable ACL/requirepass, block 6379 externally."},
+    9200: {"service": "Elasticsearch", "severity": "high", "techniques": ["T1190", "T1213"], "advice": "Bind Elasticsearch internally and enforce authentication + TLS."},
+    11211: {"service": "Memcached", "severity": "high", "techniques": ["T1498", "T1213"], "advice": "Bind Memcached to 127.0.0.1 to prevent amplification & cache exposure."},
+    27017: {"service": "MongoDB", "severity": "critical", "techniques": ["T1190", "T1565"], "advice": "Bind MongoDB to private interface and enforce SCRAM authentication."},
+}
+
+SUSPICIOUS_CMD_PATTERNS: list[tuple[str, re.Pattern[str], str, list[str]]] = [
+    ("Encoded PowerShell", re.compile(r"powershell.*(-enc|-encodedcommand|frombase64string|iex\s*\()", re.I), "high", ["T1059.001", "T1027"]),
+    ("Download-and-Execute Shell", re.compile(r"(curl|wget)\s+[^\n|]+\|\s*(ba)?sh", re.I), "critical", ["T1059.004", "T1105"]),
+    ("Dev-TCP Reverse Shell", re.compile(r"/dev/tcp/\d+\.\d+\.\d+\.\d+/\d+", re.I), "critical", ["T1059.004", "T1071"]),
+    ("Temp-Dir Execution", re.compile(r"(/tmp/|/dev/shm/|\\AppData\\Local\\Temp\\)[^\s]+\.(sh|exe|ps1|bat|elf)", re.I), "medium", ["T1059", "T1053"]),
+]
+
+
+def _run_readonly(cmd: list[str], timeout: int = 12) -> tuple[int, str, str]:
+    try:
+        cp = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            encoding="utf-8",
+            errors="replace",
+        )
+        return cp.returncode, cp.stdout, cp.stderr
+    except Exception as exc:
+        return -1, "", str(exc)
+
+
+def _parse_windows_netstat(text: str) -> list[dict[str, Any]]:
+    ports: list[dict[str, Any]] = []
+    seen: set[tuple[str, str, int]] = set()
+    for line in text.splitlines():
+        parts = line.split()
+        if len(parts) < 4:
+            continue
+        proto = parts[0].upper()
+        if proto not in ("TCP", "UDP"):
+            continue
+        local = parts[1]
+        state = parts[3].upper() if proto == "TCP" and len(parts) >= 5 else "LISTEN"
+        pid = parts[-1] if parts[-1].isdigit() else ""
+        if proto == "TCP" and state != "LISTENING":
+            continue
+        m = re.match(r"^(\[[^\]]+\]|[^:]+):(\d+)$", local)
+        if not m:
+            continue
+        addr, port_str = m.group(1).strip("[]"), m.group(2)
+        port = int(port_str)
+        key = (proto, addr, port)
+        if key in seen:
+            continue
+        seen.add(key)
+        exposed = addr in ("0.0.0.0", "::", "*")
+        ports.append(
+            {
+                "proto": proto,
+                "address": addr,
+                "port": port,
+                "pid": int(pid) if pid else None,
+                "public_bind": exposed,
+            }
+        )
+    return sorted(ports, key=lambda x: (not x["public_bind"], x["port"]))
+
+
+def _parse_linux_ss(text: str) -> list[dict[str, Any]]:
+    ports: list[dict[str, Any]] = []
+    seen: set[tuple[str, str, int]] = set()
+    for line in text.splitlines()[1:]:
+        parts = line.split()
+        if len(parts) < 5:
+            continue
+        proto = parts[0].upper()[:3]
+        local = parts[4]
+        m = re.match(r"^(\[[^\]]+\]|[^:]+|\*):(\d+)$", local)
+        if not m:
+            continue
+        addr = m.group(1).strip("[]")
+        port = int(m.group(2))
+        key = (proto, addr, port)
+        if key in seen:
+            continue
+        seen.add(key)
+        exposed = addr in ("0.0.0.0", "::", "*")
+        ports.append(
+            {
+                "proto": proto,
+                "address": addr,
+                "port": port,
+                "pid": None,
+                "public_bind": exposed,
+            }
+        )
+    return sorted(ports, key=lambda x: (not x["public_bind"], x["port"]))
+
+
+def _check_firewall(system: str) -> dict[str, Any]:
+    if system == "Windows":
+        rc, out, err = _run_readonly(["netsh", "advfirewall", "show", "allprofiles", "state"])
+        if rc != 0:
+            return {"checked": False, "enabled": None, "detail": err.strip() or out.strip()}
+        profiles: dict[str, str] = {}
+        current = ""
+        for line in out.splitlines():
+            s = line.strip()
+            if s.endswith("Settings:"):
+                current = s.replace("Settings:", "").strip()
+            elif s.lower().startswith("state") and current:
+                profiles[current] = s.split()[-1].upper()
+        any_off = any(v == "OFF" for v in profiles.values())
+        return {
+            "checked": True,
+            "enabled": not any_off if profiles else None,
+            "profiles": profiles,
+        }
+    else:
+        rc, out, _ = _run_readonly(["ufw", "status"])
+        if rc == 0:
+            active = "status: active" in out.lower()
+            return {"checked": True, "enabled": active, "engine": "ufw", "detail": out.strip()[:300]}
+        rc2, out2, _ = _run_readonly(["nft", "list", "ruleset"])
+        if rc2 == 0 and out2.strip():
+            return {"checked": True, "enabled": True, "engine": "nftables", "detail": "nftables ruleset present"}
+        return {"checked": False, "enabled": None, "engine": "unknown", "detail": "Requires elevated read or ufw/nft not found"}
+
+
+def audit_config_directory(config_dir: str | Path) -> list[dict[str, Any]]:
+    """Inspect a server config/project folder for common defensive misconfigurations."""
+    root = Path(config_dir)
+    findings: list[dict[str, Any]] = []
+    if not root.exists():
+        return findings
+
+    secret_files = [
+        p for p in root.rglob("*")
+        if p.is_file()
+        and ".git" not in p.parts
+        and "node_modules" not in p.parts
+        and (
+            p.name in (".env", ".env.production", "id_rsa", "id_ed25519", "credentials.json")
+            or p.suffix.lower() in (".pem", ".key", ".p12", ".pfx")
+        )
+    ][:30]
+    for sf in secret_files:
+        findings.append(
+            {
+                "id": "SG-CFG-SECRET-FILE",
+                "category": "config_hygiene",
+                "severity": "medium",
+                "title": f"Sensitive credential/key file present: {sf.name}",
+                "evidence": str(sf),
+                "technique_ids": ["T1552.001", "T1552.004"],
+                "recommendation": "Verify strict permissions (0600), exclude from git/public web roots, and rotate if exposed.",
+            }
+        )
+
+    for sshd in list(root.rglob("sshd_config"))[:5]:
+        try:
+            text = sshd.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        if re.search(r"^\s*PermitRootLogin\s+yes\b", text, re.M | re.I):
+            findings.append(
+                {
+                    "id": "SG-SSH-PERMIT-ROOT",
+                    "category": "ssh_hardening",
+                    "severity": "high",
+                    "title": "SSH PermitRootLogin enabled",
+                    "evidence": f"{sshd}: PermitRootLogin yes",
+                    "technique_ids": ["T1021.004", "T1078"],
+                    "recommendation": "Set `PermitRootLogin no` in sshd_config and reload sshd.",
+                }
+            )
+        if re.search(r"^\s*PasswordAuthentication\s+yes\b", text, re.M | re.I):
+            findings.append(
+                {
+                    "id": "SG-SSH-PASSWORD-AUTH",
+                    "category": "ssh_hardening",
+                    "severity": "medium",
+                    "title": "SSH PasswordAuthentication enabled",
+                    "evidence": f"{sshd}: PasswordAuthentication yes",
+                    "technique_ids": ["T1110.001", "T1021.004"],
+                    "recommendation": "Enforce SSH key-only auth (`PasswordAuthentication no`, `PubkeyAuthentication yes`).",
+                }
+            )
+
+    for dc in list(root.rglob("docker-compose*.yml"))[:10] + list(root.rglob("docker-compose*.yaml"))[:10]:
+        try:
+            text = dc.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        if re.search(r"privileged\s*:\s*true", text, re.I):
+            findings.append(
+                {
+                    "id": "SG-DOCKER-PRIVILEGED",
+                    "category": "container_hardening",
+                    "severity": "high",
+                    "title": "Privileged container declared in Docker Compose",
+                    "evidence": f"{dc}: privileged: true",
+                    "technique_ids": ["T1611", "T1610"],
+                    "recommendation": "Remove `privileged: true` and grant only specific Linux capabilities (`cap_add`).",
+                }
+            )
+        if "/var/run/docker.sock" in text:
+            findings.append(
+                {
+                    "id": "SG-DOCKER-SOCK-MOUNT",
+                    "category": "container_hardening",
+                    "severity": "high",
+                    "title": "Docker socket mounted into container",
+                    "evidence": f"{dc}: /var/run/docker.sock",
+                    "technique_ids": ["T1611"],
+                    "recommendation": "Avoid mounting docker.sock into internet-facing containers; use a least-privilege socket proxy.",
+                }
+            )
+
+    return findings
+
+
+def audit_local_host(
+    config_dir: str | Path | None = None,
+    server_profile: str | None = None,
+) -> dict[str, Any]:
+    """Perform a safe, read-only defensive posture audit of the local host."""
+    sys_name = platform.system()
+    detected_profile = server_profile or (
+        "windows-server" if sys_name == "Windows" else "linux-server"
+    )
+    findings: list[dict[str, Any]] = []
+
+    if sys_name == "Windows":
+        rc, out, _ = _run_readonly(["netstat", "-ano"])
+        listening_ports = _parse_windows_netstat(out) if rc == 0 else []
+    else:
+        rc, out, _ = _run_readonly(["ss", "-tuln"])
+        listening_ports = _parse_linux_ss(out) if rc == 0 else []
+
+    public_ports = [p for p in listening_ports if p["public_bind"]]
+    risky_grouped: dict[tuple[str, int], list[dict[str, Any]]] = {}
+    for p in public_ports:
+        if p["port"] in RISKY_PUBLIC_PORTS:
+            risky_grouped.setdefault((p["proto"], p["port"]), []).append(p)
+    for (proto, port), group in sorted(risky_grouped.items(), key=lambda kv: kv[0][1]):
+        meta = RISKY_PUBLIC_PORTS[port]
+        binds = ", ".join(f"{g['address']}:{g['port']} (pid={g['pid']})" for g in group)
+        findings.append(
+            {
+                "id": f"SG-PORT-{port}",
+                "category": "network_exposure",
+                "severity": meta["severity"],
+                "title": f"Risky service port bound to all interfaces: {meta['service']} ({proto}/{port})",
+                "evidence": f"{proto} {binds}",
+                "technique_ids": meta["techniques"],
+                "recommendation": meta["advice"],
+            }
+        )
+
+    if len(public_ports) > 15:
+        findings.append(
+            {
+                "id": "SG-PORT-SURFACE-LARGE",
+                "category": "network_exposure",
+                "severity": "low",
+                "title": f"Broad listening attack surface ({len(public_ports)} ports bound to all interfaces)",
+                "evidence": ", ".join(f"{p['proto']}/{p['port']}" for p in public_ports[:20]),
+                "technique_ids": ["T1046", "T1190"],
+                "recommendation": "Bind internal services to 127.0.0.1 or a private interface and enforce default-deny inbound firewall rules.",
+            }
+        )
+
+    firewall = _check_firewall(sys_name)
+    if firewall.get("checked") and firewall.get("enabled") is False:
+        findings.append(
+            {
+                "id": "SG-FW-DISABLED",
+                "category": "firewall",
+                "severity": "high",
+                "title": "Host firewall is disabled on one or more profiles",
+                "evidence": str(firewall.get("profiles") or firewall.get("detail")),
+                "technique_ids": ["T1562.004"],
+                "recommendation": "Enable host firewall (Windows Defender Firewall / UFW / nftables) with default-deny inbound policy.",
+            }
+        )
+
+    if config_dir:
+        findings.extend(audit_config_directory(config_dir))
+
+    return {
+        "audit_mode": "read-only",
+        "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "host": {
+            "hostname": socket.gethostname(),
+            "os": sys_name,
+            "os_release": platform.release(),
+            "architecture": platform.machine(),
+            "python_version": platform.python_version(),
+            "server_profile": detected_profile,
+        },
+        "network": {
+            "total_listening": len(listening_ports),
+            "public_bind_count": len(public_ports),
+            "listening_ports": listening_ports[:60],
+        },
+        "firewall": firewall,
+        "findings_count": len(findings),
+        "findings": findings,
+    }
+
+
+def generate_remote_audit_script(os_type: str = "linux") -> dict[str, Any]:
+    """Generate a safe, read-only audit snapshot collector script for remote servers."""
+    kind = os_type.strip().lower()
+    if kind == "linux":
+        script = """#!/usr/bin/env bash
+# Enixera-Sec-Bot Read-Only Linux Server Posture Collector (Safe — Zero System Mutations)
+set -euo pipefail
+OUT="${1:-enixera_linux_snapshot.json}"
+python3 - "$OUT" <<'PY'
+import json, os, platform, socket, subprocess, sys
+def run(cmd):
+    try:
+        return subprocess.check_output(cmd, stderr=subprocess.DEVNULL, text=True, timeout=8)
+    except Exception:
+        return ""
+snap = {
+    "hostname": socket.gethostname(),
+    "os": platform.system(),
+    "release": platform.release(),
+    "kernel": platform.version(),
+    "ss_listening": run(["ss", "-tulnp"]),
+    "ufw_status": run(["ufw", "status", "verbose"]),
+    "sshd_config": open("/etc/ssh/sshd_config").read() if os.path.exists("/etc/ssh/sshd_config") else "",
+    "cron_files": [f for f in ("/etc/crontab",) if os.path.exists(f)],
+    "systemd_running": run(["systemctl", "list-units", "--type=service", "--state=running", "--no-pager"]),
+    "recent_auth_tail": run(["tail", "-n", "200", "/var/log/auth.log"]),
+}
+with open(sys.argv[1], "w", encoding="utf-8") as fh:
+    json.dump(snap, fh, indent=2)
+print("Saved read-only snapshot to", sys.argv[1])
+PY
+"""
+        return {"os_type": "linux", "filename": "enixera_sec_bot_collect_linux.sh", "script": script}
+    elif kind == "windows":
+        script = """# Enixera-Sec-Bot Read-Only Windows Server Posture Collector (Safe — Zero System Mutations)
+param([string]$Out = "enixera_windows_snapshot.json")
+$snap = [ordered]@{
+    hostname = $env:COMPUTERNAME
+    os = [System.Environment]::OSVersion.VersionString
+    listening = (Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Select-Object LocalAddress, LocalPort, OwningProcess)
+    firewall = (Get-NetFirewallProfile -ErrorAction SilentlyContinue | Select-Object Name, Enabled, DefaultInboundAction)
+    scheduled_tasks = (Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object {$_.State -ne 'Disabled'} | Select-Object -First 80 TaskName, TaskPath, State)
+    recent_failed_logons = (Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625} -MaxEvents 50 -ErrorAction SilentlyContinue | Select-Object TimeCreated, Message)
+}
+$snap | ConvertTo-Json -Depth 5 | Out-File -Encoding utf8 $Out
+Write-Host "Saved read-only snapshot to $Out"
+"""
+        return {"os_type": "windows", "filename": "enixera_sec_bot_collect_windows.ps1", "script": script}
+    else:
+        raise ValueError(f"Unsupported os_type '{os_type}'. Choose 'linux' or 'windows'.")
