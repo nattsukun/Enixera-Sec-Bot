@@ -1,38 +1,74 @@
 ---
 name: enixera-sec-bot
-description: Standalone AI Server Security CLI, MCP Server, Postman-Style Encrypted SSH Vault, MITRE ATT&CK FTS5 Rules Engine, and Bring-Your-Own-DB (BYODB) SOC Console.
+description: Standalone AI Server Security CLI, 10-tool MCP Server, Postman-Style Encrypted SSH Vault, MITRE ATT&CK FTS5 Rules Engine, REA Static Artifact Triage, and Bring-Your-Own-DB (BYODB) SOC Console. Use whenever auditing server posture (read-only), hunting logs for MITRE ATT&CK indicators, triaging suspicious binaries/JS/Electron/.NET artifacts, managing encrypted SSH environments, connecting SQLite/PostgreSQL/HTTP-NoSQL/Webhook backends, or maintaining Enixera-Sec-Bot & its EN/TH GitHub Pages docs. Thai triggers: สแกนเซิร์ฟเวอร์ด้วย Enixera-Sec-Bot, ตรวจความปลอดภัยเซิร์ฟเวอร์แบบ standalone, ตั้งค่า BYODB Enixera-Sec-Bot, อัปเดตสกิล Enixera-Sec-Bot.
 ---
 
 # Enixera-Sec-Bot Skill
 
-Use `enixera-sec-bot` to audit server security posture (read-only), hunt logs against MITRE ATT&CK signatures, triage suspicious artifacts with `morluto/rea`, manage encrypted SSH server environments, and persist scans to your own database (`sqlite`, `postgres`, `http-nosql`, or `webhook`).
+Use `enixera-sec-bot` to run **100% standalone, read-only** server security audits, hunt logs against 18 MITRE ATT&CK signatures, search 12,000+ MITRE ATT&CK detection rules in SQLite FTS5, triage suspicious artifacts via `morluto/rea`, manage encrypted Postman-style SSH environments, and persist results to your own database (`sqlite`, `postgres`, `http-nosql`, or `webhook`).
 
-## Safety Invariants
-1. **Strictly Read-Only by Default**: Host audits and SSH checks never modify firewall rules, users, services, or system configs. All remediation steps are generated as reviewable dry-run playbooks.
-2. **Encrypted Secrets at Rest**: SSH passwords and secret environment variables are encrypted locally with Fernet (AES-128-CBC + HMAC-SHA256) and are NEVER synced to external databases.
-3. **Versioned Reports**: Scheduled scans automatically increment `_v1`, `_v2`, etc. without overwriting historical reports.
+## Safety & Privacy Invariants
+1. **Strictly Read-Only by Construction**: Host audits, remote collectors (`collectors/collect_linux.sh`, `collectors/collect_windows.ps1`), and SSH audits never modify firewall rules, users, services, or system configs. All remediation steps are emitted as dry-run advisory playbooks.
+2. **Encrypted Secrets at Rest (Fernet AES-128)**: SSH passwords and `secret` environment variables are encrypted locally in `.enixera_vault/` (`0600` key) and are **NEVER** written to external BYODB adapters or redacted Postman exports.
+3. **Versioned Deliverables**: Scheduled scans automatically increment `_v1`, `_v2`, etc. without overwriting historical reports.
+4. **Public Distribution Cleanliness**: When editing files inside `Enixera-Sec-Bot` or its `docs/`, never commit personal identifiers, private tokens, or internal service URLs.
 
-## Common CLI Commands
+## Quick CLI Playbook
+
 ```bash
-# Ingest MITRE ATT&CK Detection Rules workbook into SQLite FTS5
-enixera-sec-bot --json rules ingest --xlsx data/mitre_rules.xlsx
-
-# Search rules & check MITRE coverage
-enixera-sec-bot --json rules search --query "ssh brute force" --profile linux-server
+# 1. Rules Catalog (SQLite FTS5)
+enixera-sec-bot --json rules ingest --xlsx ./data/mitre_rules.xlsx
+enixera-sec-bot --json rules search -q "ssh brute force" --profile linux-server --min-severity high
+enixera-sec-bot --json rules show 1042 --fetch-source
 enixera-sec-bot --json rules coverage --profile linux-server
 
-# Run read-only host audit & save to configured BYODB backend
+# 2. Read-Only Host & Snapshot Audits
 enixera-sec-bot --json audit host --profile linux-server --save-db
+enixera-sec-bot --json audit remote-script --os linux
+enixera-sec-bot --json audit snapshot ./edge-node-01.json --profile linux-server
 
-# Hunt logs for 18 MITRE ATT&CK signatures
-enixera-sec-bot --json hunt /var/log/auth.log /var/log/nginx/access.log
+# 3. Log Threat Hunting (18 MITRE Signatures) & REA Artifact Triage
+enixera-sec-bot --json hunt /var/log/auth.log /var/log/nginx/access.log --max-lines 50000
+enixera-sec-bot --json rea status
+enixera-sec-bot --json rea triage ./suspect_bundle.js --mode auto
 
-# Manage Postman-style encrypted SSH environments
-enixera-sec-bot --json env set --name Prod-API --host 10.0.0.25 --user ubuntu --profile linux-server
+# 4. Full Defensive Investigation (Host + Logs + REA + Dry-Run Playbook)
+enixera-sec-bot --json investigate --profile linux-server --log /var/log/auth.log --save-prefix ./reports/incident_01
+
+# 5. Postman-Style Encrypted Server & SSH Vault
+enixera-sec-bot --json env set --name Prod-API --host 10.0.0.25 --port 22 --user ubuntu --auth-type key --profile linux-server --var LOG_DIR=/var/log/nginx --activate
+enixera-sec-bot --json env list
 enixera-sec-bot --json env test <env_id>
 enixera-sec-bot --json env audit-ssh <env_id>
+enixera-sec-bot env export-postman <env_id> --out ./prod-api.postman_environment.json
+enixera-sec-bot --json env import-postman ./prod-api.postman_environment.json
 
-# Check Bring-Your-Own-DB status & launch Real-Time SOC Console
+# 6. Bring-Your-Own-DB (BYODB), Scheduled Delta Scans & Live SOC Console
 enixera-sec-bot --json db status
-enixera-sec-bot dashboard --host 127.0.0.1 --port 4788
+enixera-sec-bot --json db sync-servers
+enixera-sec-bot --json db test-webhook
+enixera-sec-bot --json schedule-run --profile linux-server --webhook
+enixera-sec-bot dashboard --host 127.0.0.1 --port 4788 --watch-log /var/log/auth.log
 ```
+
+## Bring-Your-Own-DB (BYODB) Configuration
+
+Configure via `.env` or environment variables:
+
+| Backend | `ENIXERA_DB_BACKEND` | Required Configuration |
+| :--- | :--- | :--- |
+| **SQLite WAL (Default)** | `sqlite` | `ENIXERA_STATE_DB=./data/enixera_state.db` |
+| **PostgreSQL / Supabase** | `postgres` | `pip install -e ".[postgres]"`, apply `migrations/001_init_postgres.sql`, set `DATABASE_URL` |
+| **HTTP / NoSQL REST** | `http-nosql` | `ENIXERA_DB_HTTP_URL` (+ optional `ENIXERA_DB_HTTP_TOKEN`) |
+| **Alert Webhook Relay** | *(any backend)* | `ENIXERA_ALERT_WEBHOOK_URL` (+ optional `ENIXERA_ALERT_WEBHOOK_SECRET`) |
+
+## MCP Server (10 Stdio JSON-RPC 2.0 Tools)
+
+Register `enixera-sec-bot-mcp` in `mcp_config.json`:
+- `secbot_catalog_stats`, `secbot_search_rules`, `secbot_mitre_coverage`
+- `secbot_audit_host`, `secbot_analyze_snapshot`, `secbot_scan_logs`
+- `secbot_rea_triage`, `secbot_env_list`, `secbot_ssh_test`, `secbot_db_status`
+
+## Documentation & Testing Workflow
+- **Tests:** Run `python -m pytest tests/test_standalone.py -v` before committing changes.
+- **Bilingual Docs (`docs/`):** Keep English (`docs/assets/docs-content.js`) and Thai (`docs/assets/docs-content-th.js`) chapters synchronized; GitHub Pages serves `main /docs` with `docs/.nojekyll`.
