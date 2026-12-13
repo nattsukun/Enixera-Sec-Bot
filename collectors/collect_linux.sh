@@ -14,9 +14,14 @@ python3 - "$OUT" <<'PY'
 import glob, json, os, platform, socket, subprocess, sys
 from datetime import datetime, timezone
 
-def run(cmd, timeout=8):
+def run(cmd, timeout=8, merge_err=False):
     try:
-        return subprocess.check_output(cmd, stderr=subprocess.DEVNULL, text=True, timeout=timeout)
+        return subprocess.check_output(
+            cmd,
+            stderr=subprocess.STDOUT if merge_err else subprocess.DEVNULL,
+            text=True,
+            timeout=timeout,
+        )
     except Exception:
         return ""
 
@@ -65,6 +70,7 @@ snap = {
     "ufw_status": run(["ufw", "status", "verbose"]),
     "nft_ruleset": run(["nft", "list", "ruleset"])[:20000],
     "sshd_config": read_safe("/etc/ssh/sshd_config", 40000),
+    "openssh_version": run(["ssh", "-V"], merge_err=True).strip(),
     "docker_containers": docker_inspect,
     "nginx_config": nginx_cfg[:60000],
     "cron_contents": "\n".join(cron_blobs)[:40000],

@@ -233,6 +233,71 @@ SERVER_SIGNATURES: list[DetectionSignature] = [
         mitre_query="iis aspnet exploitation uri",
         recommendation="Block malformed line-separator/directive breakout requests at WAF/reverse proxy, audit IIS w3wp.exe child processes, and verify Dec 2026 .NET Framework patch + full reboot.",
     ),
+    DetectionSignature(
+        sig_id="SG-IIS-BLEED-PROBE",
+        title="IIS2Bleed (CVE-2026-145705) / Shortname Probe or HTTP.sys Range Anomaly",
+        severity="high",
+        tactic="Credential Access",
+        technique_ids=("T1190", "T1552.001"),
+        pattern=re.compile(
+            r"(WEB~1\.CON|ASPNET~1|~[1-4]\.config\b|Range:\s*bytes=[^;\n]*,\s*-|\b404\.7\b.{0,120}\b206\b)",
+            re.I,
+        ),
+        mitre_query="iis shortname web config range",
+        recommendation="Apply Dec 2026 Windows cumulative updates (CVE-2026-145705 & CVE-2026-105519), disable 8.3 short filenames, enable IIS Enhanced Logging on Range headers, and rotate ASP.NET machineKey.",
+    ),
+    DetectionSignature(
+        sig_id="SG-WEB-REACT2SHELL",
+        title="React2Shell (CVE-2025-55182): Next.js / React Server Components RCE Indicator",
+        severity="critical",
+        tactic="Execution",
+        technique_ids=("T1190", "T1059"),
+        pattern=re.compile(
+            r"((node(\.exe)?|next-server).{0,180}\b(cmd\.exe|powershell\.exe|/bin/(ba)?sh|sh\s+-c)\b|(\$@|Next-Action|react-server-dom).{0,240}(child_process|execSync|spawnSync|mainModule|__proto__|constructor\.constructor))",
+            re.I,
+        ),
+        mitre_query="nextjs react node spawn shell",
+        recommendation="Upgrade React (19.0.1 / 19.1.2 / 19.2.1+) and Next.js to patched versions for CVE-2025-55182, isolate compromised Node containers, and rotate app/cloud secrets.",
+    ),
+    DetectionSignature(
+        sig_id="SG-TOMCAT-RCE",
+        title="Apache Tomcat Partial PUT / JSP Deploy / Java Shell RCE Indicator",
+        severity="critical",
+        tactic="Initial Access",
+        technique_ids=("T1190", "T1505.003"),
+        pattern=re.compile(
+            r"(\"(PUT|MOVE|COPY)\s+[^\"]*\.(jsp|jspx|war|session)\b|org\.apache\.catalina\..*(ObjectInputStream|Deserialization|readonly=false)|java(\.exe)?\b.{0,180}\b(cmd\.exe|/bin/(ba)?sh|nc\s+-e)\b)",
+            re.I,
+        ),
+        mitre_query="tomcat jsp put deserialization",
+        recommendation="Upgrade Apache Tomcat (CVE-2024-50379 / CVE-2025-24813), enforce readonly=true on DefaultServlet, block untrusted PUT methods, and inspect /webapps/ROOT for dropped JSP webshells.",
+    ),
+    DetectionSignature(
+        sig_id="SG-REDIS-RCE",
+        title="Redis Unauthenticated CONFIG SET / Module / Lua RCE Abuse",
+        severity="critical",
+        tactic="Persistence",
+        technique_ids=("T1190", "T1053.003", "T1059"),
+        pattern=re.compile(
+            r"(CONFIG\s+SET\s+(dir|dbfilename)\s+[^\n]*(cron|\.ssh|authorized_keys|root)|MODULE\s+LOAD\s+[^\n]*\.so\b|(EVAL|EVALSHA)\s+.*(os\.execute|io\.popen))",
+            re.I,
+        ),
+        mitre_query="redis config set cron lua",
+        recommendation="Bind Redis strictly to 127.0.0.1/private subnet with ACL authentication + TLS, disable CONFIG/MODULE/EVAL for untrusted clients, and audit cron + authorized_keys.",
+    ),
+    DetectionSignature(
+        sig_id="SG-OPENSSH-REGRESSHION",
+        title="OpenSSH (CVE-2024-6387 regreSSHion) Pre-Auth Signal Race / Crash Indicator",
+        severity="high",
+        tactic="Initial Access",
+        technique_ids=("T1190", "T1021.004"),
+        pattern=re.compile(
+            r"(sshd\[\d+\]:.*(SIGSEGV|Segmentation fault|core dumped|fatal: Timeout before authentication for)|kernel:.*sshd\[\d+\]\s+segfault\s+at)",
+            re.I,
+        ),
+        mitre_query="sshd segfault regresshion",
+        recommendation="Upgrade OpenSSH >= 9.8p1 (or vendor-patched backport for CVE-2024-6387), temporarily set LoginGraceTime 0 if unpatched, and restrict SSH via firewall/VPN.",
+    ),
 ]
 
 IP_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")

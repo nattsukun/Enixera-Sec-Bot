@@ -160,6 +160,117 @@ def evaluate_nemesiis_posture(telemetry: dict[str, Any], host_label: str = "loca
             }
         )
 
+    if iis_running and not patched_dec2026:
+        findings.append(
+            {
+                "id": "SG-IIS-BLEED-EXPOSED",
+                "category": "iis_nemesiis",
+                "severity": "high",
+                "title": "IIS2Bleed (CVE-2026-145705) / HTTP.sys exposure risk without Dec 2026+ Windows cumulative patch",
+                "evidence": f"{host_label}: W3SVC={iis_status}, latest_hotfix={latest_date or 'none_recorded'}",
+                "technique_ids": ["T1190", "T1552.001"],
+                "recommendation": "Apply Dec 2026 Windows Server cumulative updates for HTTP.sys (CVE-2026-145705) & IIS access bypass (CVE-2026-105519), reboot, and rotate ASP.NET machineKey secrets.",
+            }
+        )
+
+    return findings
+
+
+def _parse_semver_tuple(raw: str) -> tuple[int, int, int] | None:
+    m = re.search(r"(\d+)\.(\d+)\.(\d+)", str(raw or ""))
+    if not m:
+        return None
+    return int(m.group(1)), int(m.group(2)), int(m.group(3))
+
+
+def evaluate_package_json_cves(pkg_data: dict[str, Any], source_label: str = "package.json") -> list[dict[str, Any]]:
+    """Detect vulnerable React Server Components / Next.js versions for React2Shell (CVE-2025-55182)."""
+    findings: list[dict[str, Any]] = []
+    if not isinstance(pkg_data, dict):
+        return findings
+
+    deps: dict[str, str] = {}
+    for sec in ("dependencies", "devDependencies", "optionalDependencies"):
+        block = pkg_data.get(sec)
+        if isinstance(block, dict):
+            for k, v in block.items():
+                deps[str(k)] = str(v)
+
+    rsc_pkgs = ("react-server-dom-webpack", "react-server-dom-parcel", "react-server-dom-turbopack")
+    for pkg in rsc_pkgs:
+        raw_ver = deps.get(pkg, "")
+        ver = _parse_semver_tuple(raw_ver)
+        if ver in ((19, 0, 0), (19, 1, 0), (19, 1, 1), (19, 2, 0)):
+            findings.append(
+                {
+                    "id": "SG-CVE-2025-55182-REACT",
+                    "category": "cve_dependency",
+                    "severity": "critical",
+                    "title": f"React2Shell (CVE-2025-55182): Vulnerable {pkg} ({raw_ver})",
+                    "evidence": f"{source_label}: {pkg}={raw_ver}",
+                    "technique_ids": ["T1190", "T1059"],
+                    "recommendation": f"Upgrade {pkg} to 19.0.1 / 19.1.2 / 19.2.1 or newer immediately.",
+                }
+            )
+
+    next_raw = deps.get("next", "")
+    next_ver = _parse_semver_tuple(next_raw)
+    next_min_safe = {
+        (15, 0): (15, 0, 5),
+        (15, 1): (15, 1, 9),
+        (15, 2): (15, 2, 6),
+        (15, 3): (15, 3, 6),
+        (15, 4): (15, 4, 8),
+        (15, 5): (15, 5, 7),
+        (16, 0): (16, 0, 7),
+    }
+    if next_ver:
+        min_safe = next_min_safe.get((next_ver[0], next_ver[1]))
+        is_vuln_canary = next_ver[:2] == (14, 3) and "canary" in next_raw.lower()
+        if (min_safe and next_ver < min_safe) or is_vuln_canary:
+            findings.append(
+                {
+                    "id": "SG-CVE-2025-55182-NEXTJS",
+                    "category": "cve_dependency",
+                    "severity": "critical",
+                    "title": f"React2Shell (CVE-2025-55182): Vulnerable Next.js ({next_raw})",
+                    "evidence": f"{source_label}: next={next_raw}",
+                    "technique_ids": ["T1190", "T1059"],
+                    "recommendation": "Upgrade Next.js to >=15.0.5 / 15.1.9 / 15.2.6 / 15.3.6 / 15.4.8 / 15.5.7 / 16.0.7 immediately.",
+                }
+            )
+
+    return findings
+
+
+def evaluate_openssh_version_cve(
+    openssh_version: str,
+    sshd_config: str = "",
+    host_label: str = "localhost",
+) -> list[dict[str, Any]]:
+    """Check OpenSSH banner/version string against regreSSHion (CVE-2024-6387: 8.5p1..9.7p1)."""
+    findings: list[dict[str, Any]] = []
+    if not openssh_version:
+        return findings
+    m = re.search(r"OpenSSH[_\s]+(\d+)\.(\d+)(?:p(\d+))?", openssh_version, re.I)
+    if not m:
+        return findings
+    major, minor, patch = int(m.group(1)), int(m.group(2)), int(m.group(3) or 0)
+    ver_num = (major, minor, patch)
+    if (8, 5, 0) <= ver_num < (9, 8, 0):
+        grace_zero = bool(re.search(r"^\s*LoginGraceTime\s+0\b", sshd_config or "", re.M | re.I))
+        if not grace_zero:
+            findings.append(
+                {
+                    "id": "SG-CVE-2024-6387-OPENSSH",
+                    "category": "cve_exposure",
+                    "severity": "high",
+                    "title": f"OpenSSH regreSSHion (CVE-2024-6387) exposure range: {m.group(0)}",
+                    "evidence": f"{host_label}: {openssh_version.strip()[:120]} (LoginGraceTime not set to 0)",
+                    "technique_ids": ["T1190", "T1021.004"],
+                    "recommendation": "Upgrade OpenSSH >= 9.8p1 (or apply vendor backport) and verify CVE-2024-6387 mitigation.",
+                }
+            )
     return findings
 
 
@@ -404,6 +515,15 @@ def audit_config_directory(config_dir: str | Path) -> list[dict[str, Any]]:
                     "recommendation": "Avoid mounting docker.sock into internet-facing containers; use a least-privilege socket proxy.",
                 }
             )
+
+    for pj in list(root.rglob("package.json"))[:15]:
+        if "node_modules" in pj.parts:
+            continue
+        try:
+            pkg_obj = json.loads(pj.read_text(encoding="utf-8-sig", errors="replace"))
+            findings.extend(evaluate_package_json_cves(pkg_obj, source_label=str(pj)))
+        except (OSError, json.JSONDecodeError):
+            continue
 
     return findings
 

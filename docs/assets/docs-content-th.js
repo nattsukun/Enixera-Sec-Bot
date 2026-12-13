@@ -333,13 +333,13 @@ enixera-sec-bot --json rules coverage --profile container-k8s`
           {
             route: "/learn/0.3/tutorial/host-and-logs",
             title: "2. ตรวจ Host และล่า Log",
-            summary: "สแกนเครื่องแบบ Read-Only ล่า Log ด้วย 20 ลายเซ็น MITRE (รวม NemesIIS CVE-2026-142748) และวิเคราะห์ Snapshot แบบ Offline",
+            summary: "สแกนเครื่องแบบ Read-Only ล่า Log ด้วย 25 ลายเซ็น MITRE & CVE และวิเคราะห์ Snapshot แบบ Offline",
             html: `
               <h1>2. ตรวจ Host และล่าภัยคุกคามใน Log</h1>
-              <p class="lead">ตรวจสอบความเสี่ยงเครื่องจริงหรือวิเคราะห์ไฟล์ Snapshot แบบ Offline พร้อมสแกน Log ด้วย 20 ลายเซ็น MITRE ATT&amp;CK</p>
+              <p class="lead">ตรวจสอบความเสี่ยงเครื่องจริงหรือวิเคราะห์ไฟล์ Snapshot แบบ Offline พร้อมสแกน Log ด้วย 25 ลายเซ็น MITRE ATT&amp;CK &amp; CVE สำคัญ</p>
 
               <h2>ตรวจ Posture เครื่องแบบ Read-Only</h2>
-              <p>ตรวจจับพอร์ตที่เปิดรับบน <code>0.0.0.0</code>, Firewall, ไฟล์ Config (SSH/Nginx/Docker) และตรวจสถานะ <strong>Windows IIS / .NET Framework (NemesIIS CVE-2026-142748)</strong> โดยไม่แก้ค่าระบบ</p>
+              <p>ตรวจจับพอร์ตที่เปิดรับบน <code>0.0.0.0</code>, Firewall, ไฟล์ Config (SSH/Nginx/Docker), ไฟล์ <code>package.json</code> (<strong>React2Shell CVE-2025-55182</strong>) และสถานะ <strong>Windows IIS / .NET (NemesIIS CVE-2026-142748 &amp; IIS2Bleed CVE-2026-145705)</strong> โดยไม่แก้ค่าระบบ</p>
               ${codeBlock(
                 "สแกน Host + โฟลเดอร์ Config",
                 `enixera-sec-bot --json audit host \\
@@ -348,8 +348,13 @@ enixera-sec-bot --json rules coverage --profile container-k8s`
   --save-db`
               )}
 
-              <h2>ล่า Log ด้วย 20 ลายเซ็น MITRE</h2>
-              <p>ตรวจจับ SSH Brute Force, Root Login, <code>/dev/tcp</code> Reverse Shell, <code>curl | sh</code>, Encoded PowerShell, SQLi, Path Traversal, Webshell และรูปแบบโจมตี <strong>NemesIIS (CVE-2026-142748)</strong> บน IIS Access / Process Logs:</p>
+              <h2>ล่า Log ด้วย 25 ลายเซ็น MITRE &amp; CVE</h2>
+              <p>ตรวจจับ SSH Brute Force, Reverse Shell, Encoded PowerShell, SQLi, Webshell, Crypto Miner และช่องโหว่เซิร์ฟเวอร์สำคัญ:</p>
+              <ul>
+                <li><strong>Windows IIS / ASP.NET:</strong> <strong>NemesIIS (<code>CVE-2026-142748</code>)</strong> และ <strong>IIS2Bleed (<code>CVE-2026-145705</code>)</strong> — <code>w3wp.exe</code> แตก compiler/shell, URL linebreak breakout, และการยิง <code>WEB~1.CONFIG</code> / Range anomaly</li>
+                <li><strong>React / Next.js:</strong> <strong>React2Shell (<code>CVE-2025-55182</code>)</strong> — ตรวจ Node/Next.js แตก shell และเช็กเวอร์ชันเสี่ยงใน <code>package.json</code></li>
+                <li><strong>Apache Tomcat / Redis / OpenSSH:</strong> Tomcat <code>PUT</code> .jsp, Redis <code>CONFIG SET</code> เขียน cron/SSH, และ OpenSSH <strong>regreSSHion (<code>CVE-2024-6387</code>)</strong></li>
+              </ul>
               ${codeBlock(
                 "สแกนหลายไฟล์พร้อมกัน",
                 `enixera-sec-bot --json hunt /var/log/auth.log /var/log/nginx/access.log --max-lines 50000`

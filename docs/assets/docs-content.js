@@ -349,13 +349,13 @@ enixera-sec-bot --json rules coverage --profile container-k8s`
           {
             route: "/learn/0.3/tutorial/host-and-logs",
             title: "2. Host & Log Hunting",
-            summary: "Run read-only posture audits, hunt logs with 20 MITRE signatures (including NemesIIS CVE-2026-142748), and analyze offline snapshots.",
+            summary: "Run read-only posture audits, hunt logs with 25 MITRE & CVE signatures, and analyze offline snapshots.",
             html: `
               <h1>2. Host Audits &amp; Log Threat Hunting</h1>
-              <p class="lead">Inspect live or offline server posture and scan authentication, IIS/Nginx web, and process logs for 20 high-signal MITRE ATT&amp;CK attack patterns.</p>
+              <p class="lead">Inspect live or offline server posture and scan authentication, IIS/Nginx/Tomcat web, Node.js, and Redis logs for 25 high-signal MITRE ATT&amp;CK &amp; CVE attack patterns.</p>
 
               <h2>Local Read-Only Posture Audit</h2>
-              <p>Checks listening sockets, risky public port exposures (e.g. Redis <code>6379</code>, Docker <code>2375</code>, MongoDB <code>27017</code>, SMB <code>445</code>), Windows IIS / .NET Framework patch posture (including <strong>NemesIIS CVE-2026-142748</strong>), and optional config directories (<code>sshd_config</code>, Nginx, <code>docker-compose.yml</code>):</p>
+              <p>Checks listening sockets, risky public port exposures (e.g. Redis <code>6379</code>, Docker <code>2375</code>, MongoDB <code>27017</code>, SMB <code>445</code>), Windows IIS / .NET Framework patch posture (<strong>NemesIIS CVE-2026-142748</strong> &amp; <strong>IIS2Bleed CVE-2026-145705</strong>), and optional config directories (<code>sshd_config</code>, Nginx, <code>docker-compose.yml</code>, and <code>package.json</code> for <strong>React2Shell CVE-2025-55182</strong>):</p>
               ${codeBlock(
                 "Audit Local Host + Config Directory",
                 `enixera-sec-bot --json audit host \\
@@ -364,14 +364,19 @@ enixera-sec-bot --json rules coverage --profile container-k8s`
   --save-db`
               )}
 
-              <h2>20-Signature Log Threat Hunter</h2>
-              <p>Detect SSH brute force, root logins, <code>/dev/tcp</code> reverse shells, <code>curl | sh</code> droppers, encoded PowerShell, SQLi, path traversal, webshells, crypto miners, and <strong>NemesIIS (CVE-2026-142748)</strong> malformed ASP.NET URIs or anomalous <code>w3wp.exe</code> compiler/shell spawns:</p>
+              <h2>25-Signature Log &amp; CVE Threat Hunter</h2>
+              <p>Detect SSH brute force, root logins, <code>/dev/tcp</code> reverse shells, <code>curl | sh</code> droppers, encoded PowerShell, SQLi, path traversal, webshells, crypto miners, plus targeted server CVE hunting:</p>
+              <ul>
+                <li><strong>Windows IIS / ASP.NET:</strong> <strong>NemesIIS (<code>CVE-2026-142748</code>)</strong> malformed ASP.NET URIs &amp; <code>w3wp.exe</code> compiler/shell spawns; <strong>IIS2Bleed (<code>CVE-2026-145705</code>)</strong> 8.3 shortname/Range probes.</li>
+                <li><strong>React / Next.js:</strong> <strong>React2Shell (<code>CVE-2025-55182</code>)</strong> RSC payload markers &amp; Node runtime shell spawning + <code>package.json</code> version checks.</li>
+                <li><strong>Apache Tomcat / Redis / OpenSSH:</strong> Tomcat partial <code>PUT</code> JSP upload probes, unauthenticated Redis <code>CONFIG SET</code> cron/SSH abuse, and OpenSSH <strong>regreSSHion (<code>CVE-2024-6387</code>)</strong> version &amp; signal-race checks.</li>
+              </ul>
               ${codeBlock(
                 "Hunt Multiple Logs",
                 `enixera-sec-bot --json hunt /var/log/auth.log /var/log/nginx/access.log --max-lines 50000`
               )}
 
-              <h2>Windows IIS &amp; NemesIIS (CVE-2026-142748) Checks</h2>
+              <h2>Windows IIS &amp; NemesIIS / IIS2Bleed Checks</h2>
               <p>On Windows hosts and offline Windows snapshots, Enixera-Sec-Bot automatically performs read-only checks for:</p>
               <ul>
                 <li>IIS (<code>W3SVC</code>) + classic ASP.NET (.NET Framework 3.5 / 4.6.2–4.8.1) exposure without verified December 2026+ security hotfixes.</li>

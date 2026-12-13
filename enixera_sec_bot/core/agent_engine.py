@@ -85,7 +85,7 @@ def build_hardening_playbook(
 
     baseline_controls: dict[str, list[str]] = {
         "linux-server": [
-            "Enforce SSH key-only authentication (`PasswordAuthentication no`, `PermitRootLogin no`) and restrict port 22 via UFW/nftables or Tailscale/WireGuard.",
+            "Enforce SSH key-only authentication (`PasswordAuthentication no`, `PermitRootLogin no`), upgrade OpenSSH >= 9.8p1 (`CVE-2024-6387`), and restrict port 22 via UFW/nftables or VPN.",
             "Enable `auditd` with CIS/Sigma rules monitoring execve, `/etc/passwd`, `/etc/shadow`, `/etc/sudoers`, `/etc/cron*`, and `/etc/systemd/system`.",
             "Enable automatic security updates (`unattended-upgrades`), `fail2ban`, and default-deny inbound firewall (`ufw default deny incoming`).",
             "Ship logs (`auth.log`, `audit.log`, `nginx/access.log`) to an append-only off-host SIEM/log store so attackers cannot wipe local trails.",
@@ -105,8 +105,9 @@ def build_hardening_playbook(
         ],
         "web-api": [
             "Front all public web/API endpoints with WAF + rate limiting (Cloudflare / Nginx limit_req) and strict TLS 1.3.",
+            "Keep React Server Components / Next.js (`CVE-2025-55182` React2Shell) and Apache Tomcat (`CVE-2024-50379` / `readonly=true`) patched and block untrusted PUT methods.",
             "Disable directory listing, block execution in upload directories, and validate all inputs with parameterized queries.",
-            "Bind databases (PostgreSQL/MySQL/Redis/MongoDB) strictly to loopback or private subnets with auth + TLS.",
+            "Bind databases (PostgreSQL/MySQL/Redis/MongoDB) strictly to loopback or private subnets with ACL/auth + TLS (prevent Redis `CONFIG SET` abuse).",
             "Enforce Cloud IMDSv2 to mitigate SSRF credential theft (`T1552.005`).",
         ],
         "cloud-infra": [

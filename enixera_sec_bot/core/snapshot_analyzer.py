@@ -25,6 +25,8 @@ from enixera_sec_bot.core.host_audit import (
     SUSPICIOUS_CMD_PATTERNS,
     _parse_linux_ss,
     evaluate_nemesiis_posture,
+    evaluate_openssh_version_cve,
+    evaluate_package_json_cves,
 )
 from enixera_sec_bot.core.log_hunter import scan_log_paths
 from enixera_sec_bot.core.rules_db import coverage_matrix
@@ -280,9 +282,21 @@ def analyze_snapshot(
                 }
             )
 
-    # 6b. Windows IIS / .NET Framework NemesIIS (CVE-2026-142748) checks
+    # 6b. Windows IIS / .NET Framework NemesIIS (CVE-2026-142748) & IIS2Bleed (CVE-2026-145705)
     if is_windows and isinstance(data.get("iis_posture"), dict):
         findings.extend(evaluate_nemesiis_posture(data["iis_posture"], host_label=hostname))
+
+    # 6c. OpenSSH regreSSHion (CVE-2024-6387) & React2Shell (CVE-2025-55182) package checks
+    if data.get("openssh_version"):
+        findings.extend(
+            evaluate_openssh_version_cve(
+                str(data["openssh_version"]),
+                sshd_config=sshd_cfg,
+                host_label=hostname,
+            )
+        )
+    if isinstance(data.get("package_json"), dict):
+        findings.extend(evaluate_package_json_cves(data["package_json"], source_label=f"{hostname}:package.json"))
 
     # 7. Embedded Log Tails (auth.log, nginx, auditd, IIS W3C, Windows failed logons)
     log_sections = []
