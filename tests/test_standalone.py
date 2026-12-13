@@ -19,6 +19,7 @@ from enixera_sec_bot.core.db_adapter import (
     get_db_adapter,
 )
 from enixera_sec_bot.core.env_vault import EnvVault
+from enixera_sec_bot.core.host_audit import evaluate_nemesiis_posture
 from enixera_sec_bot.core.log_hunter import scan_log_paths
 from enixera_sec_bot.core.log_watcher import RealTimeLogWatcher
 from enixera_sec_bot.core.snapshot_analyzer import analyze_snapshot
@@ -255,3 +256,59 @@ def test_web_console_endpoints(tmp_path: Path, monkeypatch: Any) -> None:
         rt.stop()
         srv.shutdown()
         srv.server_close()
+
+
+def test_nemesiis_log_and_snapshot_detection(tmp_path: Path) -> None:
+    # 1. Log detection for CVE-2026-142748 (w3wp.exe spawning csc.exe/powershell + malformed ASP.NET URI)
+    iis_log = tmp_path / "u_ex261212.log"
+    iis_log.write_text(
+        "2026-12-12 10:15:01 GET /portal/default.aspx?view=test%e2%80%a8%0a - 443 - 203.0.113.88 500 0 0 120\n"
+        "2026-12-12 10:15:02 Security Event 4688: Parent=w3wp.exe Process=csc.exe CmdLine=csc.exe @Temporary ASP.NET Files\\root\\app.cmdline\n",
+        encoding="utf-8",
+    )
+    hunt = scan_log_paths([str(iis_log)], enrich_catalog=False)
+    sig_ids = {f["id"] for f in hunt["findings"]}
+    assert "SG-IIS-NEMESIIS-URI-PROBE" in sig_ids
+    assert "SG-IIS-NEMESIIS-COMPILATION" in sig_ids
+
+    # 2. Unpatched Windows IIS + classic .NET + pending reboot + w3wp child process
+    unpatched_telemetry = {
+        "iis_installed": True,
+        "w3svc_status": "Running",
+        "w3wp_running": True,
+        "dotnet_v4_release": 528049,  # .NET 4.8
+        "dotnet_v35": True,
+        "recent_hotfixes": [{"HotFixID": "KB5046613", "Description": "Security Update", "InstalledOn": "2026-11-12"}],
+        "pending_reboot": True,
+        "w3wp_children": [{"name": "powershell.exe", "pid": 4412, "command_line": "powershell -NoP -c whoami"}],
+    }
+    posture_findings = evaluate_nemesiis_posture(unpatched_telemetry, host_label="iis-prod-01")
+    p_ids = {f["id"] for f in posture_findings}
+    assert {"SG-IIS-W3WP-CHILD", "SG-IIS-NEMESIIS-EXPOSED", "SG-IIS-REBOOT-PENDING"}.issubset(p_ids)
+
+    # 3. Patched + rebooted IIS host returns zero NemesIIS alerts
+    patched_telemetry = {
+        "iis_installed": True,
+        "w3svc_status": "Running",
+        "w3wp_running": True,
+        "dotnet_v4_release": 528049,
+        "dotnet_v35": False,
+        "recent_hotfixes": [{"HotFixID": "KB5049999", "Description": "Security Update for .NET Framework", "InstalledOn": "2026-12-10"}],
+        "pending_reboot": False,
+        "w3wp_children": [],
+    }
+    assert evaluate_nemesiis_posture(patched_telemetry, host_label="iis-prod-02") == []
+
+    # 4. Offline Windows Snapshot Analyzer runs NemesIIS posture + IIS log checks end-to-end
+    snap = {
+        "hostname": "win-iis-edge",
+        "os": "Windows",
+        "listening": [{"LocalAddress": "0.0.0.0", "LocalPort": 443, "OwningProcess": 2000}],
+        "iis_posture": unpatched_telemetry,
+        "recent_iis_log_tail": "2026-12-12 10:15:01 GET /login.aspx%0a%0d 443 198.51.100.4 500\n",
+    }
+    res = analyze_snapshot(snap, server_profile="windows-server")
+    snap_ids = {f["id"] for f in res["all_findings"]}
+    assert "SG-IIS-NEMESIIS-EXPOSED" in snap_ids
+    assert "SG-IIS-NEMESIIS-URI-PROBE" in snap_ids
+

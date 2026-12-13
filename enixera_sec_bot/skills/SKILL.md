@@ -5,7 +5,7 @@ description: Standalone AI Server Security CLI, 10-tool MCP Server, Postman-Styl
 
 # Enixera-Sec-Bot Skill
 
-Use `enixera-sec-bot` to run **100% standalone, read-only** server security audits, hunt logs against 18 MITRE ATT&CK signatures, search 12,000+ MITRE ATT&CK detection rules in SQLite FTS5, triage suspicious artifacts via `morluto/rea`, manage encrypted Postman-style SSH environments, and persist results to your own database (`sqlite`, `postgres`, `http-nosql`, or `webhook`).
+Use `enixera-sec-bot` to run **100% standalone, read-only** server security audits (including Windows IIS / NemesIIS `CVE-2026-142748` checks), hunt logs against 20 MITRE ATT&CK signatures, search 12,000+ MITRE ATT&CK detection rules in SQLite FTS5, triage suspicious artifacts via `morluto/rea`, manage encrypted Postman-style SSH environments, and persist results to your own database (`sqlite`, `postgres`, `http-nosql`, or `webhook`).
 
 ## Safety & Privacy Invariants
 1. **Strictly Read-Only by Construction**: Host audits, remote collectors (`collectors/collect_linux.sh`, `collectors/collect_windows.ps1`), and SSH audits never modify firewall rules, users, services, or system configs. All remediation steps are emitted as dry-run advisory playbooks.

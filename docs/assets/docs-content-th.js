@@ -333,12 +333,13 @@ enixera-sec-bot --json rules coverage --profile container-k8s`
           {
             route: "/learn/0.3/tutorial/host-and-logs",
             title: "2. ตรวจ Host และล่า Log",
-            summary: "สแกนเครื่องแบบ Read-Only ล่า Log ด้วย 18 ลายเซ็น MITRE และวิเคราะห์ Snapshot แบบ Offline",
+            summary: "สแกนเครื่องแบบ Read-Only ล่า Log ด้วย 20 ลายเซ็น MITRE (รวม NemesIIS CVE-2026-142748) และวิเคราะห์ Snapshot แบบ Offline",
             html: `
               <h1>2. ตรวจ Host และล่าภัยคุกคามใน Log</h1>
-              <p class="lead">ตรวจสอบความเสี่ยงเครื่องจริงหรือวิเคราะห์ไฟล์ Snapshot แบบ Offline พร้อมสแกน Log ด้วย 18 ลายเซ็น MITRE ATT&amp;CK</p>
+              <p class="lead">ตรวจสอบความเสี่ยงเครื่องจริงหรือวิเคราะห์ไฟล์ Snapshot แบบ Offline พร้อมสแกน Log ด้วย 20 ลายเซ็น MITRE ATT&amp;CK</p>
 
               <h2>ตรวจ Posture เครื่องแบบ Read-Only</h2>
+              <p>ตรวจจับพอร์ตที่เปิดรับบน <code>0.0.0.0</code>, Firewall, ไฟล์ Config (SSH/Nginx/Docker) และตรวจสถานะ <strong>Windows IIS / .NET Framework (NemesIIS CVE-2026-142748)</strong> โดยไม่แก้ค่าระบบ</p>
               ${codeBlock(
                 "สแกน Host + โฟลเดอร์ Config",
                 `enixera-sec-bot --json audit host \\
@@ -347,12 +348,19 @@ enixera-sec-bot --json rules coverage --profile container-k8s`
   --save-db`
               )}
 
-              <h2>ล่า Log ด้วย 18 ลายเซ็น MITRE</h2>
-              <p>ตรวจจับ SSH Brute Force, Root Login, <code>/dev/tcp</code> Reverse Shell, <code>curl | sh</code>, Encoded PowerShell, SQLi, XSS, Path Traversal และ Webshell:</p>
+              <h2>ล่า Log ด้วย 20 ลายเซ็น MITRE</h2>
+              <p>ตรวจจับ SSH Brute Force, Root Login, <code>/dev/tcp</code> Reverse Shell, <code>curl | sh</code>, Encoded PowerShell, SQLi, Path Traversal, Webshell และรูปแบบโจมตี <strong>NemesIIS (CVE-2026-142748)</strong> บน IIS Access / Process Logs:</p>
               ${codeBlock(
                 "สแกนหลายไฟล์พร้อมกัน",
                 `enixera-sec-bot --json hunt /var/log/auth.log /var/log/nginx/access.log --max-lines 50000`
               )}
+
+              <h2>ตรวจ Windows IIS &amp; NemesIIS (CVE-2026-142748)</h2>
+              <ul>
+                <li>ตรวจบริการ IIS (<code>W3SVC</code>) คู่กับ Classic ASP.NET (.NET Framework 3.5 / 4.6.2–4.8.1) ที่ยังไม่พบแพตช์เดือน Dec 2026+</li>
+                <li>เตือนหากเครื่องยังมีสถานะ <strong>Pending Reboot</strong> หลังอัปเดต (การรีไซเคิล App Pool อย่างเดียวไม่พอสำหรับ CVE-2026-142748)</li>
+                <li>ตรวจหา Process ลูกต้องสงสัยใต้ <code>w3wp.exe</code> เช่น <code>csc.exe</code>, <code>vbc.exe</code>, <code>cmd.exe</code>, <code>powershell.exe</code>, <code>whoami.exe</code></li>
+              </ul>
 
               <h2>เก็บ Snapshot จากเซิร์ฟเวอร์ที่ไม่มี Python/SSH</h2>
               ${tabGroup([

@@ -207,6 +207,32 @@ SERVER_SIGNATURES: list[DetectionSignature] = [
         mitre_query="lateral movement psexec winrm",
         recommendation="Audit source/destination hosts, check Kerberos/NTLM/SSH lateral sessions, and segment administrative protocols.",
     ),
+    DetectionSignature(
+        sig_id="SG-IIS-NEMESIIS-COMPILATION",
+        title="NemesIIS (CVE-2026-142748): IIS Worker (w3wp.exe) Spawning .NET Compiler or Shell",
+        severity="critical",
+        tactic="Execution",
+        technique_ids=("T1190", "T1059", "T1505.003"),
+        pattern=re.compile(
+            r"(w3wp\.exe.{0,240}\b(csc|vbc|cmd|powershell|pwsh|whoami|certutil|netstat|tasklist)\.exe\b|\b(csc|vbc)\.exe\b.{0,200}Temporary ASP\.NET Files)",
+            re.I,
+        ),
+        mitre_query="w3wp csc vbc iis webshell",
+        recommendation="Potential active NemesIIS (CVE-2026-142748) RCE: isolate host, install Dec 2026 .NET Framework updates, perform full host reboot, rotate ASP.NET machineKey secrets, and inspect Temporary ASP.NET Files.",
+    ),
+    DetectionSignature(
+        sig_id="SG-IIS-NEMESIIS-URI-PROBE",
+        title="NemesIIS (CVE-2026-142748): Malformed ASP.NET Dynamic Compilation URI Probe",
+        severity="high",
+        tactic="Initial Access",
+        technique_ids=("T1190",),
+        pattern=re.compile(
+            r"(\.(aspx|ashx|asmx|axd|cshtml)\b[^\n]*(%0a|%0d|%e2%80%a8|%e2%80%a9|\\u202[89]|<%[%@]|\#line\s+))",
+            re.I,
+        ),
+        mitre_query="iis aspnet exploitation uri",
+        recommendation="Block malformed line-separator/directive breakout requests at WAF/reverse proxy, audit IIS w3wp.exe child processes, and verify Dec 2026 .NET Framework patch + full reboot.",
+    ),
 ]
 
 IP_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")

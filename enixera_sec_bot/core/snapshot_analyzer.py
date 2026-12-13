@@ -24,6 +24,7 @@ from enixera_sec_bot.core.host_audit import (
     RISKY_PUBLIC_PORTS,
     SUSPICIOUS_CMD_PATTERNS,
     _parse_linux_ss,
+    evaluate_nemesiis_posture,
 )
 from enixera_sec_bot.core.log_hunter import scan_log_paths
 from enixera_sec_bot.core.rules_db import coverage_matrix
@@ -279,9 +280,13 @@ def analyze_snapshot(
                 }
             )
 
-    # 7. Embedded Log Tails (auth.log, nginx, auditd, Windows failed logons)
+    # 6b. Windows IIS / .NET Framework NemesIIS (CVE-2026-142748) checks
+    if is_windows and isinstance(data.get("iis_posture"), dict):
+        findings.extend(evaluate_nemesiis_posture(data["iis_posture"], host_label=hostname))
+
+    # 7. Embedded Log Tails (auth.log, nginx, auditd, IIS W3C, Windows failed logons)
     log_sections = []
-    for key in ("recent_auth_tail", "recent_nginx_tail", "recent_audit_tail"):
+    for key in ("recent_auth_tail", "recent_nginx_tail", "recent_audit_tail", "recent_iis_log_tail"):
         val = str(data.get(key) or "").strip()
         if val:
             log_sections.append(val)

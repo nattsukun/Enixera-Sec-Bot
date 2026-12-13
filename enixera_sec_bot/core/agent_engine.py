@@ -95,6 +95,7 @@ def build_hardening_playbook(
             "Place RDP (3389) and WinRM (5985/5986) strictly behind VPN/Zero-Trust; enable NLA, MFA, and Windows Defender Firewall on all profiles.",
             "Enable LSA Protection (RunAsPPL) and Credential Guard to defend against LSASS dumping (`T1003.001`).",
             "Restrict SMB (445) to internal VLANs and enforce tiered admin accounts with least privilege.",
+            "For IIS / classic ASP.NET (.NET Framework 3.5 / 4.6.2–4.8.1): apply December 2026 .NET & IIS security updates (CVE-2026-142748 NemesIIS, CVE-2026-145705, CVE-2026-105519), perform a full host reboot, and rotate ASP.NET machineKey secrets if anomalous w3wp.exe children occur.",
         ],
         "container-k8s": [
             "Forbid `privileged: true`, hostPID/hostNetwork, and `/var/run/docker.sock` mounts via Pod Security Standards (`restricted`).",

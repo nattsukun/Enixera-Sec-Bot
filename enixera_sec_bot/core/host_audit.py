@@ -7,6 +7,7 @@ without modifying any system settings.
 
 from __future__ import annotations
 
+import json
 import os
 import platform
 import re
@@ -40,6 +41,165 @@ SUSPICIOUS_CMD_PATTERNS: list[tuple[str, re.Pattern[str], str, list[str]]] = [
     ("Dev-TCP Reverse Shell", re.compile(r"/dev/tcp/\d+\.\d+\.\d+\.\d+/\d+", re.I), "critical", ["T1059.004", "T1071"]),
     ("Temp-Dir Execution", re.compile(r"(/tmp/|/dev/shm/|\\AppData\\Local\\Temp\\)[^\s]+\.(sh|exe|ps1|bat|elf)", re.I), "medium", ["T1059", "T1053"]),
 ]
+
+NEMESIIS_PATCH_CUTOFF = "2026-12-08"
+SUSPICIOUS_W3WP_CHILDREN = {
+    "csc.exe",
+    "vbc.exe",
+    "cmd.exe",
+    "powershell.exe",
+    "pwsh.exe",
+    "whoami.exe",
+    "certutil.exe",
+    "net.exe",
+    "net1.exe",
+    "nltest.exe",
+}
+
+
+def _parse_hotfix_date(raw: Any) -> str:
+    s = str(raw or "").strip()
+    if not s:
+        return ""
+    for fmt in ("%Y-%m-%d", "%m/%d/%Y", "%Y-%m-%dT%H:%M:%SZ"):
+        try:
+            return datetime.strptime(s[:10] if "-" in s else s.split()[0], fmt).strftime("%Y-%m-%d")
+        except ValueError:
+            continue
+    m = re.search(r"(\d{4})-(\d{2})-(\d{2})", s)
+    if m:
+        return m.group(0)
+    return ""
+
+
+def evaluate_nemesiis_posture(telemetry: dict[str, Any], host_label: str = "localhost") -> list[dict[str, Any]]:
+    """Evaluate Windows IIS / .NET Framework posture & NemesIIS (CVE-2026-142748) IOCs (read-only)."""
+    findings: list[dict[str, Any]] = []
+    if not isinstance(telemetry, dict):
+        return findings
+
+    # 1. Active suspicious w3wp.exe child processes (highest priority)
+    raw_children = telemetry.get("w3wp_children") or []
+    suspicious_children: list[dict[str, Any]] = []
+    for ch in raw_children:
+        if not isinstance(ch, dict):
+            continue
+        pname = str(ch.get("name") or ch.get("Name") or "").strip().lower()
+        if pname in SUSPICIOUS_W3WP_CHILDREN:
+            suspicious_children.append(ch)
+    if suspicious_children:
+        sample = ", ".join(
+            f"{c.get('name') or c.get('Name')} ({str(c.get('command_line') or c.get('CommandLine') or '')[:90]})"
+            for c in suspicious_children[:4]
+        )
+        findings.append(
+            {
+                "id": "SG-IIS-W3WP-CHILD",
+                "category": "iis_nemesiis",
+                "severity": "critical",
+                "title": "NemesIIS Indicator: IIS worker (w3wp.exe) spawned compiler or shell child process",
+                "evidence": f"{host_label}: {sample}",
+                "technique_ids": ["T1190", "T1059", "T1505.003"],
+                "recommendation": "Investigate immediately for CVE-2026-142748 exploitation: isolate host, capture memory/logs, patch .NET Framework + reboot, and rotate ASP.NET machineKey secrets.",
+            }
+        )
+
+    iis_status = str(telemetry.get("w3svc_status") or telemetry.get("iis_status") or "").strip()
+    iis_installed = bool(telemetry.get("iis_installed")) or bool(iis_status and iis_status.lower() not in ("absent", "not_installed", "none"))
+    if not iis_installed:
+        return findings
+
+    iis_running = iis_status.lower() == "running" or bool(telemetry.get("w3wp_running"))
+    dotnet_v4_rel = telemetry.get("dotnet_v4_release")
+    try:
+        dotnet_rel_int = int(dotnet_v4_rel) if dotnet_v4_rel is not None else 0
+    except (TypeError, ValueError):
+        dotnet_rel_int = 0
+    dotnet_v35 = bool(telemetry.get("dotnet_v35"))
+    # Release >= 394802 corresponds to .NET Framework 4.6.2+ (through 4.8.1)
+    classic_dotnet_present = dotnet_v35 or dotnet_rel_int >= 394802 or bool(telemetry.get("aspnet_enabled"))
+
+    hotfixes = telemetry.get("recent_hotfixes") or telemetry.get("hotfixes") or []
+    patched_dec2026 = False
+    latest_date = ""
+    for hf in hotfixes:
+        if not isinstance(hf, dict):
+            continue
+        dt_str = _parse_hotfix_date(hf.get("InstalledOn") or hf.get("installed_on") or hf.get("date"))
+        if dt_str and dt_str > latest_date:
+            latest_date = dt_str
+        desc = f"{hf.get('HotFixID', '')} {hf.get('Description', '')}".lower()
+        if dt_str >= NEMESIIS_PATCH_CUTOFF and (".net" in desc or "security update" in desc or "cumulative" in desc):
+            patched_dec2026 = True
+
+    if classic_dotnet_present and not patched_dec2026:
+        sev = "critical" if iis_running else "high"
+        dotnet_desc = f".NET v4 Release={dotnet_rel_int or 'present'}" + (" + v3.5" if dotnet_v35 else "")
+        findings.append(
+            {
+                "id": "SG-IIS-NEMESIIS-EXPOSED",
+                "category": "iis_nemesiis",
+                "severity": sev,
+                "title": "NemesIIS (CVE-2026-142748) exposure: IIS + classic ASP.NET without verified Dec 2026+ patch",
+                "evidence": f"{host_label}: W3SVC={iis_status or 'installed'}, {dotnet_desc}, latest_hotfix={latest_date or 'none_recorded'}",
+                "technique_ids": ["T1190"],
+                "recommendation": "Apply Microsoft December 2026 .NET Framework Security Update (plus cumulative HTTP.sys/IIS updates for CVE-2026-145705 & CVE-2026-105519) and perform a full OS reboot.",
+            }
+        )
+
+    if bool(telemetry.get("pending_reboot")) and iis_running:
+        findings.append(
+            {
+                "id": "SG-IIS-REBOOT-PENDING",
+                "category": "iis_nemesiis",
+                "severity": "high",
+                "title": "IIS (W3SVC) running with Pending Windows Reboot (security patches inactive in memory)",
+                "evidence": f"{host_label}: W3SVC running while Windows reboot pending",
+                "technique_ids": ["T1190"],
+                "recommendation": "Recycling IIS App Pools is insufficient for CVE-2026-142748; schedule an immediate full server reboot to flush unpatched .NET assemblies.",
+            }
+        )
+
+    return findings
+
+
+def _collect_local_windows_iis_telemetry() -> dict[str, Any]:
+    """Read-only check for IIS (W3SVC), .NET Framework release keys, hotfixes, pending reboot, and w3wp children."""
+    ps = r"""
+$ErrorActionPreference = 'SilentlyContinue'
+$svc = Get-Service -Name W3SVC -ErrorAction SilentlyContinue
+if (-not $svc) {
+    @{ iis_installed = $false } | ConvertTo-Json -Compress
+    exit 0
+}
+$v4 = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full').Release
+$v35 = [bool](Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v3.5').Install
+$w3wp = @(Get-Process -Name w3wp -ErrorAction SilentlyContinue)
+$w3ids = @($w3wp | ForEach-Object { $_.Id })
+$children = @()
+if ($w3ids.Count -gt 0) {
+    $children = @(Get-CimInstance Win32_Process | Where-Object { $w3ids -contains $_.ParentProcessId } | Select-Object @{n='name';e={$_.Name}}, @{n='pid';e={$_.ProcessId}}, @{n='command_line';e={$_.CommandLine}})
+}
+$hfs = @(Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 12 HotFixID, Description, @{n='InstalledOn';e={if($_.InstalledOn){$_.InstalledOn.ToString('yyyy-MM-dd')}else{''}}})
+$pend = (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending') -or (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired')
+[ordered]@{
+    iis_installed = $true
+    w3svc_status = [string]$svc.Status
+    w3wp_running = ($w3ids.Count -gt 0)
+    dotnet_v4_release = $v4
+    dotnet_v35 = $v35
+    recent_hotfixes = $hfs
+    pending_reboot = [bool]$pend
+    w3wp_children = $children
+} | ConvertTo-Json -Depth 4 -Compress
+"""
+    rc, out, _ = _run_readonly(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], timeout=12)
+    if rc == 0 and out.strip():
+        try:
+            return json.loads(out.strip())
+        except json.JSONDecodeError:
+            pass
+    return {"iis_installed": False}
 
 
 def _run_readonly(cmd: list[str], timeout: int = 12) -> tuple[int, str, str]:
@@ -316,6 +476,11 @@ def audit_local_host(
     if config_dir:
         findings.extend(audit_config_directory(config_dir))
 
+    iis_telemetry: dict[str, Any] = {"iis_installed": False}
+    if sys_name == "Windows":
+        iis_telemetry = _collect_local_windows_iis_telemetry()
+        findings.extend(evaluate_nemesiis_posture(iis_telemetry, host_label=socket.gethostname()))
+
     return {
         "audit_mode": "read-only",
         "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -333,6 +498,7 @@ def audit_local_host(
             "listening_ports": listening_ports[:60],
         },
         "firewall": firewall,
+        "iis_posture": iis_telemetry,
         "findings_count": len(findings),
         "findings": findings,
     }
@@ -374,6 +540,9 @@ PY
     elif kind == "windows":
         script = """# Enixera-Sec-Bot Read-Only Windows Server Posture Collector (Safe — Zero System Mutations)
 param([string]$Out = "enixera_windows_snapshot.json")
+$w3svc = Get-Service -Name W3SVC -ErrorAction SilentlyContinue
+$w3wp = @(Get-Process -Name w3wp -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
+$w3children = if ($w3wp.Count -gt 0) { @(Get-CimInstance Win32_Process | Where-Object { $w3wp -contains $_.ParentProcessId } | Select-Object @{n='name';e={$_.Name}}, @{n='pid';e={$_.ProcessId}}, @{n='command_line';e={$_.CommandLine}}) } else { @() }
 $snap = [ordered]@{
     hostname = $env:COMPUTERNAME
     os = [System.Environment]::OSVersion.VersionString
@@ -381,6 +550,15 @@ $snap = [ordered]@{
     firewall = (Get-NetFirewallProfile -ErrorAction SilentlyContinue | Select-Object Name, Enabled, DefaultInboundAction)
     scheduled_tasks = (Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object {$_.State -ne 'Disabled'} | Select-Object -First 80 TaskName, TaskPath, State)
     recent_failed_logons = (Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625} -MaxEvents 50 -ErrorAction SilentlyContinue | Select-Object TimeCreated, Message)
+    iis_posture = [ordered]@{
+        iis_installed = [bool]$w3svc
+        w3svc_status = if ($w3svc) { [string]$w3svc.Status } else { "absent" }
+        dotnet_v4_release = (Get-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\NET Framework Setup\\NDP\\v4\\Full' -ErrorAction SilentlyContinue).Release
+        dotnet_v35 = [bool](Get-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\NET Framework Setup\\NDP\\v3.5' -ErrorAction SilentlyContinue).Install
+        recent_hotfixes = @(Get-HotFix -ErrorAction SilentlyContinue | Sort-Object InstalledOn -Descending | Select-Object -First 12 HotFixID, Description, @{n='InstalledOn';e={if($_.InstalledOn){$_.InstalledOn.ToString('yyyy-MM-dd')}else{''}}})
+        pending_reboot = [bool](Test-Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Component Based Servicing\\RebootPending')
+        w3wp_children = $w3children
+    }
 }
 $snap | ConvertTo-Json -Depth 5 | Out-File -Encoding utf8 $Out
 Write-Host "Saved read-only snapshot to $Out"
