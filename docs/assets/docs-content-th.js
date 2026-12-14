@@ -155,10 +155,10 @@
               <div class="video-demo-card">
                 <div class="video-demo-header">
                   <span><strong>Interactive Walkthrough</strong> · Real-Time SOC Console v0.4.0 (ครบ 7 เมนู)</span>
-                  <span>เสียงพากย์ไทย + ซับไทยฝังในคลิป · <a href="./assets/secguard_console_walkthrough_en_v1.mp4" target="_blank" rel="noopener">ดูเวอร์ชันภาษาอังกฤษ (EN)</a></span>
+                  <span>เสียงพากย์ไทย + ซับไทยฝังในคลิป · <a href="./assets/secguard_console_walkthrough_en_v2.mp4" target="_blank" rel="noopener">ดูเวอร์ชันภาษาอังกฤษ (EN)</a></span>
                 </div>
                 <video class="video-demo-player" controls preload="metadata" playsinline>
-                  <source src="./assets/secguard_console_walkthrough_th_v1.mp4" type="video/mp4" />
+                  <source src="./assets/secguard_console_walkthrough_th_v2.mp4" type="video/mp4" />
                 </video>
                 <div class="video-demo-meta">
                   <span>00:00 Dashboard &amp; 12k Rules</span>
@@ -485,10 +485,10 @@ enixera-sec-bot --json investigate \\
               <div class="video-demo-card">
                 <div class="video-demo-header">
                   <span><strong>วิดีโอสาธิต Console (v0.4.0)</strong> · รีวิวครบทุกเมนู 48 วินาที</span>
-                  <span><a href="./assets/secguard_console_walkthrough_th_v1.mp4" download>ดาวน์โหลด MP4 ไทย</a> · <a href="./assets/secguard_console_walkthrough_en_v1.mp4" target="_blank" rel="noopener">สลับดูเวอร์ชันภาษาอังกฤษ (EN)</a></span>
+                  <span><a href="./assets/secguard_console_walkthrough_th_v2.mp4" download>ดาวน์โหลด MP4 ไทย</a> · <a href="./assets/secguard_console_walkthrough_en_v2.mp4" target="_blank" rel="noopener">สลับดูเวอร์ชันภาษาอังกฤษ (EN)</a></span>
                 </div>
                 <video class="video-demo-player" controls preload="metadata" playsinline>
-                  <source src="./assets/secguard_console_walkthrough_th_v1.mp4" type="video/mp4" />
+                  <source src="./assets/secguard_console_walkthrough_th_v2.mp4" type="video/mp4" />
                 </video>
               </div>
               <table>

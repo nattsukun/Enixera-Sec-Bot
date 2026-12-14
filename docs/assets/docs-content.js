@@ -155,10 +155,10 @@
               <div class="video-demo-card">
                 <div class="video-demo-header">
                   <span><strong>Interactive Walkthrough</strong> · Real-Time SOC Console v0.4.0 (7 Menus)</span>
-                  <span>English Voice-Over + Burned-In Subtitles · <a href="./assets/secguard_console_walkthrough_th_v1.mp4" target="_blank" rel="noopener">Watch Thai Version (TH)</a></span>
+                  <span>English Voice-Over + Burned-In Subtitles · <a href="./assets/secguard_console_walkthrough_th_v2.mp4" target="_blank" rel="noopener">Watch Thai Version (TH)</a></span>
                 </div>
                 <video class="video-demo-player" controls preload="metadata" playsinline>
-                  <source src="./assets/secguard_console_walkthrough_en_v1.mp4" type="video/mp4" />
+                  <source src="./assets/secguard_console_walkthrough_en_v2.mp4" type="video/mp4" />
                 </video>
                 <div class="video-demo-meta">
                   <span>00:00 Dashboard &amp; 12k Rules</span>
@@ -522,10 +522,10 @@ enixera-sec-bot --json investigate \\
               <div class="video-demo-card">
                 <div class="video-demo-header">
                   <span><strong>Console Demo Video (v0.4.0)</strong> · 48s Guided Walkthrough</span>
-                  <span><a href="./assets/secguard_console_walkthrough_en_v1.mp4" download>Download EN MP4</a> · <a href="./assets/secguard_console_walkthrough_th_v1.mp4" target="_blank" rel="noopener">Switch to Thai Version (TH)</a></span>
+                  <span><a href="./assets/secguard_console_walkthrough_en_v2.mp4" download>Download EN MP4</a> · <a href="./assets/secguard_console_walkthrough_th_v2.mp4" target="_blank" rel="noopener">Switch to Thai Version (TH)</a></span>
                 </div>
                 <video class="video-demo-player" controls preload="metadata" playsinline>
-                  <source src="./assets/secguard_console_walkthrough_en_v1.mp4" type="video/mp4" />
+                  <source src="./assets/secguard_console_walkthrough_en_v2.mp4" type="video/mp4" />
                 </video>
               </div>
               <table>
