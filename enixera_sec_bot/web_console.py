@@ -12,6 +12,7 @@ Features:
 from __future__ import annotations
 
 import json
+import os
 import queue
 import threading
 import time
@@ -181,11 +182,19 @@ CONSOLE_HTML = r"""<!DOCTYPE html>
     <div class="card" style="margin-bottom:16px">
       <h3>Quick Defensive Actions (100% Read-Only)</h3>
       <div class="actions">
-        <button class="btn primary" onclick="runAudit()">Run Local Read-Only Audit</button>
-        <button class="btn" onclick="runScheduled()">Run Scheduled Delta Scan + Save DB</button>
+        <button class="btn primary" id="btn-run-audit" onclick="runAudit(this)">Run Local Read-Only Audit</button>
+        <button class="btn" id="btn-run-sched" onclick="runScheduled(this)">Run Scheduled Delta Scan + Save DB</button>
         <button class="btn" onclick="refreshDb()">Refresh BYODB Status</button>
       </div>
       <pre id="audit-out" style="margin-top:12px">Click "Run Local Read-Only Audit" to inspect host posture and MITRE risk score.</pre>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h3>Persisted Scheduled Scan History (BYODB Auto-Load)</h3>
+      <table>
+        <thead><tr><th>Scan ID</th><th>Timestamp (UTC)</th><th>Profile</th><th>Risk / Grade</th><th>Delta</th><th>Findings</th></tr></thead>
+        <tbody id="sched-history-body"><tr><td colspan="6" style="color:var(--muted)">Loading persisted scans...</td></tr></tbody>
+      </table>
     </div>
 
     <div class="card">
@@ -294,6 +303,19 @@ async function initStatus() {
   const total = s.catalog && s.catalog.total_rules ? s.catalog.total_rules : 0;
   document.getElementById('m-rules').textContent = total ? `${total.toLocaleString()} MITRE rules indexed` : 'Run rules ingest to index catalog';
   refreshDb();
+  refreshScanHistory();
+}
+async function refreshScanHistory() {
+  try {
+    const r = await api('/api/schedule/history');
+    const tb = document.getElementById('sched-history-body');
+    const rows = r.scan_history || [];
+    if (!rows.length) {
+      tb.innerHTML = '<tr><td colspan="6" style="color:var(--muted)">No scheduled scans saved yet.</td></tr>';
+      return;
+    }
+    tb.innerHTML = rows.map(row => `<tr><td><code>${row.scan_id||''}</code></td><td>${row.timestamp_utc||''}</td><td>${row.server_profile||''}</td><td>${row.risk_score??0}/100 (${row.grade||'A'})</td><td>${row.risk_delta >= 0 ? '+' + (row.risk_delta||0) : row.risk_delta}</td><td>${row.findings_count??0}</td></tr>`).join('');
+  } catch (e) {}
 }
 function connectSse() {
   const es = new EventSource('/api/stream');
@@ -316,15 +338,34 @@ function connectSse() {
     tb.prepend(tr);
   });
 }
-async function runAudit() {
-  document.getElementById('audit-out').textContent = 'Running local read-only audit...';
-  const r = await api('/api/audit', {method:'POST'});
-  document.getElementById('audit-out').textContent = JSON.stringify(r, null, 2);
+async function runWithTimer(btn, label, fn) {
+  const orig = btn ? btn.textContent : '';
+  const t0 = performance.now();
+  if (btn) btn.disabled = true;
+  const iv = setInterval(() => {
+    const sec = ((performance.now() - t0) / 1000).toFixed(1);
+    if (btn) btn.textContent = `Running (${sec}s)...`;
+    document.getElementById('audit-out').textContent = `[RUNNING ${sec}s] ${label}`;
+  }, 100);
+  try {
+    return await fn(t0);
+  } finally {
+    clearInterval(iv);
+    if (btn) { btn.disabled = false; btn.textContent = orig; }
+  }
 }
-async function runScheduled() {
-  document.getElementById('audit-out').textContent = 'Running scheduled delta scan & saving to BYODB...';
-  const r = await api('/api/schedule/run', {method:'POST'});
-  document.getElementById('audit-out').textContent = JSON.stringify(r, null, 2);
+async function runAudit(btn) {
+  const t0 = performance.now();
+  const r = await runWithTimer(btn, 'Running local read-only audit & CVE checks...', () => api('/api/audit', {method:'POST'}));
+  const elapsed = ((performance.now() - t0) / 1000).toFixed(2);
+  document.getElementById('audit-out').textContent = `[Completed in ${elapsed}s]\n` + JSON.stringify(r, null, 2);
+}
+async function runScheduled(btn) {
+  const t0 = performance.now();
+  const r = await runWithTimer(btn, 'Running scheduled delta scan & saving to BYODB...', () => api('/api/schedule/run', {method:'POST'}));
+  const elapsed = ((performance.now() - t0) / 1000).toFixed(2);
+  document.getElementById('audit-out').textContent = `[Completed in ${elapsed}s]\n` + JSON.stringify(r, null, 2);
+  refreshScanHistory();
 }
 async function refreshDb() {
   const r = await api('/api/db/status');
@@ -520,11 +561,19 @@ def build_handler(runtime: ConsoleRuntime) -> type[BaseHTTPRequestHandler]:
                         "service": "enixera-sec-bot",
                         "version": __version__,
                         "catalog": cat,
-                        "rea": rea_status(),
+                        "rea": rea_status(fast=True),
                         "watcher": runtime.watcher.status(),
                         "db": get_db_adapter().health(),
                     }
                 )
+                return
+
+            if path == "/api/schedule/history":
+                try:
+                    rows = get_db_adapter().list_scans(limit=25)
+                    self._send_json({"ok": True, "scan_history": rows})
+                except Exception as exc:
+                    self._send_json({"ok": False, "error": str(exc), "scan_history": []})
                 return
 
             if path == "/api/db/status":
@@ -647,6 +696,10 @@ def build_handler(runtime: ConsoleRuntime) -> type[BaseHTTPRequestHandler]:
     return SocHandler
 
 
+class StandaloneConsoleServer(ThreadingHTTPServer):
+    allow_reuse_address = os.name != "nt"
+
+
 def create_server(
     host: str = "127.0.0.1",
     port: int = 4788,
@@ -655,7 +708,7 @@ def create_server(
     vault_dir: str | None = None,
 ) -> tuple[ThreadingHTTPServer, ConsoleRuntime]:
     runtime = ConsoleRuntime(watch_logs=watch_logs, db_path=db_path, vault_dir=vault_dir)
-    server = ThreadingHTTPServer((host, port), build_handler(runtime))
+    server = StandaloneConsoleServer((host, port), build_handler(runtime))
     return server, runtime
 
 

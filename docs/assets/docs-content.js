@@ -151,6 +151,27 @@
               <p>Every capability in Enixera-Sec-Bot flows through a clean three-tier standalone architecture:</p>
               ${ARCH_SVG}
 
+              <h2>Console Video Walkthrough (48s · EN / TH)</h2>
+              <div class="video-demo-card">
+                <div class="video-demo-header">
+                  <span><strong>Interactive Walkthrough</strong> · Real-Time SOC Console v0.4.0 (7 Menus)</span>
+                  <span>English Voice-Over + Burned-In Subtitles · <a href="./assets/secguard_console_walkthrough_th_v1.mp4" target="_blank" rel="noopener">Watch Thai Version (TH)</a></span>
+                </div>
+                <video class="video-demo-player" controls preload="metadata" playsinline>
+                  <source src="./assets/secguard_console_walkthrough_en_v1.mp4" type="video/mp4" />
+                </video>
+                <div class="video-demo-meta">
+                  <span>00:00 Dashboard &amp; 12k Rules</span>
+                  <span>00:06 Postman Vault</span>
+                  <span>00:12 FTS5 Explorer</span>
+                  <span>00:18 SSE Log Watcher</span>
+                  <span>00:22 Host Audit &amp; NemesIIS</span>
+                  <span>00:29 REA Triage</span>
+                  <span>00:41 Scheduled Scans</span>
+                </div>
+              </div>
+              <p>See full menu details, live execution timers, and API endpoints in <a href="#/learn/0.3/tutorial/realtime-soc">5. Real-Time SOC Console</a>.</p>
+
               <h2>Who Is This For?</h2>
               <ul>
                 <li><strong>DevSecOps &amp; SRE Teams</strong> who want lightweight, read-only server security posture checks without heavy kernel agents.</li>
@@ -497,6 +518,29 @@ enixera-sec-bot --json investigate \\
               <h1>5. Real-Time SOC Console</h1>
               <p class="lead">Stream live host metrics and real-time log alerts over Server-Sent Events (SSE) in a clean dark-luxury web interface.</p>
 
+              <h2>Video Manual: All Console Menus (English &amp; Thai)</h2>
+              <div class="video-demo-card">
+                <div class="video-demo-header">
+                  <span><strong>Console Demo Video (v0.4.0)</strong> · 48s Guided Walkthrough</span>
+                  <span><a href="./assets/secguard_console_walkthrough_en_v1.mp4" download>Download EN MP4</a> · <a href="./assets/secguard_console_walkthrough_th_v1.mp4" target="_blank" rel="noopener">Switch to Thai Version (TH)</a></span>
+                </div>
+                <video class="video-demo-player" controls preload="metadata" playsinline>
+                  <source src="./assets/secguard_console_walkthrough_en_v1.mp4" type="video/mp4" />
+                </video>
+              </div>
+              <table>
+                <thead><tr><th>Timestamp</th><th>Menu / Feature Covered</th></tr></thead>
+                <tbody>
+                  <tr><td><code>00:00</code></td><td>Real-Time Dashboard — 2s CPU/RAM sparklines, Risk Grade, and 12,007 MITRE rules feed breakdown</td></tr>
+                  <tr><td><code>00:06</code></td><td>Servers &amp; Env Vault — Fernet-encrypted SSH profiles, <code>{{VAR}}</code> templates, and Postman JSON import</td></tr>
+                  <tr><td><code>00:12</code></td><td>MITRE 12,007 Rules — Sub-second SQLite FTS5 search and upstream YAML/TOML rule inspection</td></tr>
+                  <tr><td><code>00:18</code></td><td>Real-Time Log Watcher — Live SSE alert stream and simulated security test events</td></tr>
+                  <tr><td><code>00:22</code></td><td>Host &amp; Snapshot Audit — Live progress/completion timer + NemesIIS (<code>CVE-2026-142748</code>) &amp; multi-CVE snapshot check</td></tr>
+                  <tr><td><code>00:29</code></td><td>REA Artifact Triage — Static binary/script inspection with SHA-256, entropy, and live timing</td></tr>
+                  <tr><td><code>00:41</code></td><td>Scheduled Scans &amp; DB Sync — Auto-loaded persisted scan history on tab switch + one-click database sync</td></tr>
+                </tbody>
+              </table>
+
               <h2>Start the Console</h2>
               ${codeBlock(
                 "Launch with Live Log Watching",
@@ -523,6 +567,7 @@ enixera-sec-bot --json investigate \\
                   <tr><td><code>GET /api/status</code></td><td>Service version, catalog count, REA status, watcher &amp; DB health</td></tr>
                   <tr><td><code>POST /api/audit</code></td><td>Execute local read-only host audit</td></tr>
                   <tr><td><code>POST /api/schedule/run</code></td><td>Run versioned delta scan and persist to BYODB</td></tr>
+                  <tr><td><code>GET /api/schedule/history</code></td><td>Auto-load persisted scheduled scan runs and risk deltas</td></tr>
                   <tr><td><code>GET / POST /api/envs</code></td><td>List or upsert Fernet-encrypted Postman environments</td></tr>
                   <tr><td><code>GET /api/db/status</code></td><td>Check BYODB backend connectivity and stored counts</td></tr>
                 </tbody>

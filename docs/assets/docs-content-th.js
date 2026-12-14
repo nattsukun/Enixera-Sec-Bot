@@ -151,6 +151,27 @@
               <p>ทุกความสามารถของ Enixera-Sec-Bot เชื่อมต่อกันผ่านโครงสร้าง 3 ชั้นแบบแยกอิสระ:</p>
               ${ARCH_SVG}
 
+              <h2>วิดีโอแนะนำการใช้งาน SOC Console (48 วินาที · พากย์ไทย / อังกฤษ)</h2>
+              <div class="video-demo-card">
+                <div class="video-demo-header">
+                  <span><strong>Interactive Walkthrough</strong> · Real-Time SOC Console v0.4.0 (ครบ 7 เมนู)</span>
+                  <span>เสียงพากย์ไทย + ซับไทยฝังในคลิป · <a href="./assets/secguard_console_walkthrough_en_v1.mp4" target="_blank" rel="noopener">ดูเวอร์ชันภาษาอังกฤษ (EN)</a></span>
+                </div>
+                <video class="video-demo-player" controls preload="metadata" playsinline>
+                  <source src="./assets/secguard_console_walkthrough_th_v1.mp4" type="video/mp4" />
+                </video>
+                <div class="video-demo-meta">
+                  <span>00:00 Dashboard &amp; 12k Rules</span>
+                  <span>00:06 Postman Vault</span>
+                  <span>00:12 FTS5 Explorer</span>
+                  <span>00:18 SSE Log Watcher</span>
+                  <span>00:22 Host Audit &amp; NemesIIS</span>
+                  <span>00:29 REA Triage</span>
+                  <span>00:41 Scheduled Scans</span>
+                </div>
+              </div>
+              <p>ดูรายละเอียดแต่ละเมนู ตัวจับเวลาสด และ API เพิ่มเติมได้ที่ <a href="#/learn/0.3/tutorial/realtime-soc">5. Real-Time SOC Console</a></p>
+
               <h2>เหมาะกับใคร?</h2>
               <ul>
                 <li><strong>ทีม DevSecOps &amp; SRE</strong> ที่ต้องการตรวจความเสี่ยงเซิร์ฟเวอร์แบบเบาเครื่อง ไม่ต้องลง Kernel Agent</li>
@@ -459,6 +480,29 @@ enixera-sec-bot --json investigate \\
             html: `
               <h1>5. Real-Time SOC Console</h1>
               <p class="lead">ดูกราฟ Telemetry สดทุก 2 วินาทีและแจ้งเตือน Real-Time ผ่าน Server-Sent Events (SSE) บนหน้าเว็บโทน Dark-Luxury</p>
+
+              <h2>วิดีโอคู่มือการใช้งานทุกเมนู (ภาษาไทย และ ภาษาอังกฤษ)</h2>
+              <div class="video-demo-card">
+                <div class="video-demo-header">
+                  <span><strong>วิดีโอสาธิต Console (v0.4.0)</strong> · รีวิวครบทุกเมนู 48 วินาที</span>
+                  <span><a href="./assets/secguard_console_walkthrough_th_v1.mp4" download>ดาวน์โหลด MP4 ไทย</a> · <a href="./assets/secguard_console_walkthrough_en_v1.mp4" target="_blank" rel="noopener">สลับดูเวอร์ชันภาษาอังกฤษ (EN)</a></span>
+                </div>
+                <video class="video-demo-player" controls preload="metadata" playsinline>
+                  <source src="./assets/secguard_console_walkthrough_th_v1.mp4" type="video/mp4" />
+                </video>
+              </div>
+              <table>
+                <thead><tr><th>ช่วงเวลา</th><th>เมนู / ฟีเจอร์ที่แสดงในวิดีโอ</th></tr></thead>
+                <tbody>
+                  <tr><td><code>00:00</code></td><td>Real-Time Dashboard — กราฟ CPU/RAM สดทุก 2 วินาที คะแนนความเสี่ยง และสัดส่วนกฎ MITRE 12,007 รายการ</td></tr>
+                  <tr><td><code>00:06</code></td><td>Servers &amp; Env Vault — จัดการ SSH แบบเข้ารหัส Fernet ตัวแปร <code>{{VAR}}</code> และนำเข้า Postman JSON</td></tr>
+                  <tr><td><code>00:12</code></td><td>MITRE 12,007 Rules — ค้นหากฎด้วย SQLite FTS5 ความเร็วสูง และเปิดดู YAML/TOML ต้นฉบับ</td></tr>
+                  <tr><td><code>00:18</code></td><td>Real-Time Log Watcher — แจ้งเตือน Alert สดผ่าน SSE พร้อมปุ่มจำลองเหตุการณ์ทดสอบ</td></tr>
+                  <tr><td><code>00:22</code></td><td>Host &amp; Snapshot Audit — จับเวลาสแกนสด + ตรวจวิเคราะห์ Snapshot ช่องโหว่ NemesIIS (<code>CVE-2026-142748</code>) และ Multi-CVE</td></tr>
+                  <tr><td><code>00:29</code></td><td>REA Artifact Triage — วิเคราะห์ไฟล์ Binary/Script แบบ Static พร้อม SHA-256 ค่า Entropy และเวลาประมวลผล</td></tr>
+                  <tr><td><code>00:41</code></td><td>Scheduled Scans &amp; DB Sync — โหลดประวัติสแกนย้อนหลังอัตโนมัติทันทีที่เปิดแท็บ พร้อมซิงก์ฐานข้อมูลในคลิกเดียว</td></tr>
+                </tbody>
+              </table>
 
               <h2>เปิดใช้งานพร้อมเฝ้า Log สด</h2>
               ${codeBlock(

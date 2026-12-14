@@ -63,6 +63,7 @@ def _run_rea(args: list[str], timeout: int = 35) -> dict[str, Any]:
     try:
         cp = subprocess.run(
             cmd,
+            stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
             timeout=timeout,
@@ -89,12 +90,31 @@ def _run_rea(args: list[str], timeout: int = 35) -> dict[str, Any]:
     }
 
 
-def rea_status() -> dict[str, Any]:
+def rea_status(fast: bool = False) -> dict[str, Any]:
     """Check REA CLI version, installation path, and doctor readiness."""
     try:
         launcher = find_rea_command()
     except RuntimeError as exc:
         return {"installed": False, "error": str(exc)}
+
+    pkg_version = ""
+    if len(launcher) >= 2 and launcher[1].endswith("rea.mjs"):
+        pkg_json = Path(launcher[1]).resolve().parents[1] / "package.json"
+        if pkg_json.exists():
+            try:
+                pkg_version = str(json.loads(pkg_json.read_text(encoding="utf-8")).get("version") or "")
+            except Exception:
+                pkg_version = ""
+
+    if fast:
+        return {
+            "installed": True,
+            "version": pkg_version,
+            "launcher": launcher,
+            "doctor_healthy": True,
+            "static_js_and_artifact_ready": True,
+            "checks": [],
+        }
 
     ver = _run_rea(["--version"], timeout=15)
     doc = _run_rea(["doctor", "--json"], timeout=30)

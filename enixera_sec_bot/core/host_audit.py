@@ -276,6 +276,17 @@ def evaluate_openssh_version_cve(
 
 def _collect_local_windows_iis_telemetry() -> dict[str, Any]:
     """Read-only check for IIS (W3SVC), .NET Framework release keys, hotfixes, pending reboot, and w3wp children."""
+    # Fast-path via winreg so hosts without IIS avoid spawning powershell.exe (~3s cold start)
+    try:
+        import winreg  # type: ignore
+
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Services\W3SVC"):
+            pass
+    except OSError:
+        return {"iis_installed": False}
+    except ImportError:
+        pass
+
     ps = r"""
 $ErrorActionPreference = 'SilentlyContinue'
 $svc = Get-Service -Name W3SVC -ErrorAction SilentlyContinue
