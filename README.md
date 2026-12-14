@@ -57,5 +57,6 @@ Enixera-Sec-Bot is governed by the **[Enixera Non-Commercial & Lawful Defensive 
 - **No Misuse / Unlawful Activity:** Strictly prohibited from any malicious, offensive, or unauthorized use.
 - **No Commercial Use or Resale:** Strictly prohibited from selling, reselling, commercial SaaS hosting, or any for-profit exploitation.
 - **Full Version & Commercial License:** For the **Full Version** or commercial/enterprise licensing, please contact the official **Enixera Page**.
+- **Third-Party Notices & Attributions:** See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for open-source dependency licenses (BSD/MIT/Apache/LGPL) and trademark disclaimers.
 
 Built-in static secret checks are heuristic-only and do not replace dedicated secret scanners (`gitleaks`, `trufflehog`).
