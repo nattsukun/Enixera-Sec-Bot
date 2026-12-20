@@ -33,9 +33,9 @@ READONLY_LINUX_SNAPSHOT_CMD = (
 
 READONLY_LINUX_PY = r"""
 import glob, json, os, platform, socket, subprocess
-def run(cmd):
+def run(cmd, merge_err=False):
     try:
-        return subprocess.check_output(cmd, stderr=subprocess.DEVNULL, text=True, timeout=6)
+        return subprocess.check_output(cmd, stderr=subprocess.STDOUT if merge_err else subprocess.DEVNULL, text=True, timeout=6)
     except Exception:
         return ""
 def rfile(p, n=40000):
@@ -60,6 +60,11 @@ snap = {
     "ss_listening": run(["ss", "-tuln"]) or run(["netstat", "-tuln"]),
     "ufw_status": run(["ufw", "status"]),
     "sshd_config": rfile("/etc/ssh/sshd_config", 30000),
+    "openssh_version": run(["ssh", "-V"], merge_err=True).strip(),
+    "nginx_version": run(["nginx", "-v"], merge_err=True).strip(),
+    "redis_version": run(["redis-server", "--version"]).strip(),
+    "postgres_version": run(["psql", "--version"]).strip(),
+    "kube_version": (run(["kubelet", "--version"]) or run(["kubectl", "version", "--client"])).strip(),
     "docker_containers": docker_txt,
     "nginx_config": rfile("/etc/nginx/nginx.conf", 30000),
     "cron_contents": rfile("/etc/crontab", 15000),

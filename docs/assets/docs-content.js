@@ -108,7 +108,7 @@
 </div>`;
 
   window.ENIXERA_DOCS = {
-    version: "0.4.0",
+    version: "0.5.0",
     sections: [
       {
         key: "getting-started",
@@ -117,7 +117,7 @@
           {
             route: "/learn/0.3/overview",
             title: "Overview",
-            summary: "Architecture, read-only design principles, and standalone capabilities.",
+            summary: "architecture & 2026 multi-CVE coverage (NemesIIS, NGINX2Root, Redis, PostgreSQL, Kubernetes).",
             html: `
               <h1>Enixera-Sec-Bot Documentation</h1>
               <p class="lead">A 100% standalone, open-source AI server security CLI, MCP server, and Real-Time SOC Console with Bring-Your-Own-DB (BYODB) storage.</p>
@@ -370,10 +370,10 @@ enixera-sec-bot --json rules coverage --profile container-k8s`
           {
             route: "/learn/0.3/tutorial/host-and-logs",
             title: "2. Host & Log Hunting",
-            summary: "Run read-only posture audits, hunt logs with 25 MITRE & CVE signatures, and analyze offline snapshots.",
+            summary: "Run read-only posture audits, hunt logs with 29 MITRE & CVE signatures, and analyze offline snapshots.",
             html: `
               <h1>2. Host Audits &amp; Log Threat Hunting</h1>
-              <p class="lead">Inspect live or offline server posture and scan authentication, IIS/Nginx/Tomcat web, Node.js, and Redis logs for 25 high-signal MITRE ATT&amp;CK &amp; CVE attack patterns.</p>
+              <p class="lead">Inspect live or offline server posture and scan authentication, IIS/Nginx/Tomcat web, Node.js, PostgreSQL, Redis, and Kubernetes logs for 29 high-signal MITRE ATT&amp;CK &amp; CVE attack patterns.</p>
 
               <h2>Local Read-Only Posture Audit</h2>
               <p>Checks listening sockets, risky public port exposures (e.g. Redis <code>6379</code>, Docker <code>2375</code>, MongoDB <code>27017</code>, SMB <code>445</code>), Windows IIS / .NET Framework patch posture (<strong>NemesIIS CVE-2026-142748</strong> &amp; <strong>IIS2Bleed CVE-2026-145705</strong>), and optional config directories (<code>sshd_config</code>, Nginx, <code>docker-compose.yml</code>, and <code>package.json</code> for <strong>React2Shell CVE-2025-55182</strong>):</p>
@@ -389,8 +389,9 @@ enixera-sec-bot --json rules coverage --profile container-k8s`
               <p>Detect SSH brute force, root logins, <code>/dev/tcp</code> reverse shells, <code>curl | sh</code> droppers, encoded PowerShell, SQLi, path traversal, webshells, crypto miners, plus targeted server CVE hunting:</p>
               <ul>
                 <li><strong>Windows IIS / ASP.NET:</strong> <strong>NemesIIS (<code>CVE-2026-142748</code>)</strong> malformed ASP.NET URIs &amp; <code>w3wp.exe</code> compiler/shell spawns; <strong>IIS2Bleed (<code>CVE-2026-145705</code>)</strong> 8.3 shortname/Range probes.</li>
-                <li><strong>React / Next.js:</strong> <strong>React2Shell (<code>CVE-2025-55182</code>)</strong> RSC payload markers &amp; Node runtime shell spawning + <code>package.json</code> version checks.</li>
-                <li><strong>Apache Tomcat / Redis / OpenSSH:</strong> Tomcat partial <code>PUT</code> JSP upload probes, unauthenticated Redis <code>CONFIG SET</code> cron/SSH abuse, and OpenSSH <strong>regreSSHion (<code>CVE-2024-6387</code>)</strong> version &amp; signal-race checks.</li>
+                <li><strong>NGINX2Root (<code>CVE-2026-123007</code> / <code>CVE-2026-123633</code> / <code>CVE-2026-123634</code>):</strong> NGINX <code>&lt; 1.30.7</code> / <code>&lt; 1.31.9</code> HTTP/2 &amp; resolver RCE checks + worker SIGSEGV crash probes.</li>
+                <li><strong>React / Next.js &amp; Tomcat:</strong> <strong>React2Shell (<code>CVE-2025-55182</code>)</strong> RSC payload markers &amp; <code>package.json</code> checks; Tomcat partial <code>PUT</code> JSP uploads.</li>
+                <li><strong>Redis, PostgreSQL, K8s &amp; OpenSSH:</strong> Redis (<code>CVE-2026-25243</code>, <code>CVE-2025-49844</code> RediShell), PostgreSQL (<code>CVE-2026-6460</code>, <code>CVE-2026-2005</code> pgcrypto), Kubernetes Control Plane (<code>CVE-2026-124275</code>, <code>CVE-2026-126533</code>), and OpenSSH <strong>regreSSHion (<code>CVE-2024-6387</code>)</strong>.</li>
               </ul>
               ${codeBlock(
                 "Hunt Multiple Logs",

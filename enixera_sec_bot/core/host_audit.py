@@ -274,6 +274,161 @@ def evaluate_openssh_version_cve(
     return findings
 
 
+def _is_below_branch_minima(
+    ver: tuple[int, ...],
+    safe_map: dict[Any, tuple[int, ...]],
+    min_supported_branch: Any,
+) -> bool:
+    """Return True if a parsed version tuple falls in an unpatched branch or legacy EOL branch."""
+    if not safe_map:
+        return False
+    max_branch = max(safe_map.keys())
+    branch = ver[: len(next(iter(safe_map.keys())))] if isinstance(next(iter(safe_map.keys())), tuple) else ver[0]
+    if branch in safe_map:
+        return ver < safe_map[branch]
+    if branch > max_branch:
+        return False
+    return branch < min_supported_branch or branch not in safe_map
+
+
+def evaluate_nginx_version_cve(
+    nginx_version: str,
+    nginx_config: str = "",
+    host_label: str = "localhost",
+) -> list[dict[str, Any]]:
+    """Evaluate NGINX version against Nov 2026 NGINX2Root / HTTP/2 & resolver advisories."""
+    findings: list[dict[str, Any]] = []
+    if not nginx_version:
+        return findings
+    m = re.search(r"nginx[/\s]+(\d+)\.(\d+)\.(\d+)", nginx_version, re.I)
+    if not m:
+        return findings
+    ver = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    safe_stable = ver[0] == 1 and ver[1] == 30 and ver >= (1, 30, 7)
+    safe_mainline = ver >= (1, 31, 9)
+    if safe_stable or safe_mainline:
+        return findings
+
+    http2_active = bool(re.search(r"\bhttp2\b", nginx_config or "", re.I))
+    cves = (
+        "CVE-2026-123007, CVE-2026-123633, CVE-2026-123634, CVE-2026-113425"
+        if ver >= (1, 9, 5)
+        else "CVE-2026-123634, CVE-2026-113425"
+    )
+    findings.append(
+        {
+            "id": "SG-CVE-2026-123007-NGINX",
+            "category": "cve_exposure",
+            "severity": "critical" if (ver >= (1, 9, 5) and http2_active) else "high",
+            "title": f"NGINX2Root ({cves}) unpatched version: nginx/{ver[0]}.{ver[1]}.{ver[2]}",
+            "evidence": f"{host_label}: {nginx_version.strip()[:120]} (http2_config={'enabled' if http2_active else 'unverified'})",
+            "technique_ids": ["T1190", "T1068"],
+            "recommendation": "Upgrade NGINX immediately to >= 1.30.7 (stable) or >= 1.31.9 (mainline); temporarily disable HTTP/2 if patching is delayed.",
+        }
+    )
+    return findings
+
+
+def evaluate_redis_version_cve(
+    redis_version: str,
+    host_label: str = "localhost",
+) -> list[dict[str, Any]]:
+    """Evaluate Redis server version for CVE-2026-25243 (RESTORE double-free) & CVE-2025-49844 (RediShell)."""
+    findings: list[dict[str, Any]] = []
+    if not redis_version:
+        return findings
+    m = re.search(r"(?:v=|redis_version:|redis[^0-9]{0,12})(\d+)\.(\d+)\.(\d+)", redis_version, re.I)
+    if not m:
+        return findings
+    ver = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    safe_map = {
+        (7, 2): (7, 2, 14),
+        (7, 4): (7, 4, 9),
+        (8, 2): (8, 2, 6),
+        (8, 4): (8, 4, 3),
+        (8, 6): (8, 6, 3),
+    }
+    if _is_below_branch_minima(ver, safe_map, (7, 2)):
+        findings.append(
+            {
+                "id": "SG-CVE-2026-25243-REDIS",
+                "category": "cve_exposure",
+                "severity": "critical",
+                "title": f"Redis RCE (CVE-2026-25243 / CVE-2025-49844 RediShell): Vulnerable Redis {ver[0]}.{ver[1]}.{ver[2]}",
+                "evidence": f"{host_label}: {redis_version.strip()[:120]}",
+                "technique_ids": ["T1190", "T1059"],
+                "recommendation": "Upgrade Redis to >= 7.2.14 / 7.4.9 / 8.2.6 / 8.4.3 / 8.6.3, bind only to private loopback/TLS, and restrict RESTORE/EVAL ACLs.",
+            }
+        )
+    return findings
+
+
+def evaluate_postgres_version_cve(
+    pg_version: str,
+    host_label: str = "localhost",
+) -> list[dict[str, Any]]:
+    """Evaluate PostgreSQL version against Nov 2026 critical fixes (CVE-2026-6460, CVE-2026-2005)."""
+    findings: list[dict[str, Any]] = []
+    if not pg_version:
+        return findings
+    m = re.search(r"(?:PostgreSQL\s*|postgres[^\d]{0,12})?(\d{2})\.(\d+)", pg_version, re.I)
+    if not m:
+        return findings
+    ver = (int(m.group(1)), int(m.group(2)))
+    safe_map = {
+        14: (14, 25),
+        15: (15, 20),
+        16: (16, 16),
+        17: (17, 12),
+        18: (18, 7),
+    }
+    if _is_below_branch_minima(ver, safe_map, 14):
+        findings.append(
+            {
+                "id": "SG-CVE-2026-6460-POSTGRES",
+                "category": "cve_exposure",
+                "severity": "high",
+                "title": f"PostgreSQL (CVE-2026-6460 / CVE-2026-2005): Unpatched PostgreSQL {ver[0]}.{ver[1]}",
+                "evidence": f"{host_label}: {pg_version.strip()[:120]}",
+                "technique_ids": ["T1190", "T1068"],
+                "recommendation": "Upgrade PostgreSQL to >= 18.7 / 17.12 / 16.16 / 15.20 / 14.25 (note v14 is EOL) and restrict pgcrypto/dblink permissions.",
+            }
+        )
+    return findings
+
+
+def evaluate_k8s_version_cve(
+    k8s_version: str,
+    host_label: str = "localhost",
+) -> list[dict[str, Any]]:
+    """Evaluate Kubernetes version against CVE-2026-124275 (apiserver race) & CVE-2026-126533 (GC token leak)."""
+    findings: list[dict[str, Any]] = []
+    if not k8s_version:
+        return findings
+    m = re.search(r"v?(\d+)\.(\d+)\.(\d+)", k8s_version)
+    if not m:
+        return findings
+    ver = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    safe_map = {
+        (1, 35): (1, 35, 12),
+        (1, 36): (1, 36, 8),
+        (1, 37): (1, 37, 4),
+    }
+    if _is_below_branch_minima(ver, safe_map, (1, 35)):
+        findings.append(
+            {
+                "id": "SG-CVE-2026-124275-K8S",
+                "category": "cve_exposure",
+                "severity": "high",
+                "title": f"Kubernetes Control Plane (CVE-2026-124275 / CVE-2026-126533): Unpatched v{ver[0]}.{ver[1]}.{ver[2]}",
+                "evidence": f"{host_label}: {k8s_version.strip()[:120]}",
+                "technique_ids": ["T1190", "T1528"],
+                "recommendation": "Upgrade Kubernetes control plane & k8s.io/client-go to >= 1.37.4 / 1.36.8 / 1.35.12 and audit CRD & ownerReference RBAC.",
+            }
+        )
+    return findings
+
+
 def _collect_local_windows_iis_telemetry() -> dict[str, Any]:
     """Read-only check for IIS (W3SVC), .NET Framework release keys, hotfixes, pending reboot, and w3wp children."""
     # Fast-path via winreg so hosts without IIS avoid spawning powershell.exe (~3s cold start)

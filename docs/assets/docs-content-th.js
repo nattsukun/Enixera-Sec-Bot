@@ -108,7 +108,7 @@
 </div>`;
 
   window.ENIXERA_DOCS_TH = {
-    version: "0.4.0",
+    version: "0.5.0",
     sections: [
       {
         key: "getting-started",
@@ -354,10 +354,10 @@ enixera-sec-bot --json rules coverage --profile container-k8s`
           {
             route: "/learn/0.3/tutorial/host-and-logs",
             title: "2. ตรวจ Host และล่า Log",
-            summary: "สแกนเครื่องแบบ Read-Only ล่า Log ด้วย 25 ลายเซ็น MITRE & CVE และวิเคราะห์ Snapshot แบบ Offline",
+            summary: "สแกนเครื่องแบบ Read-Only ล่า Log ด้วย 29 ลายเซ็น MITRE & CVE และวิเคราะห์ Snapshot แบบ Offline",
             html: `
               <h1>2. ตรวจ Host และล่าภัยคุกคามใน Log</h1>
-              <p class="lead">ตรวจสอบความเสี่ยงเครื่องจริงหรือวิเคราะห์ไฟล์ Snapshot แบบ Offline พร้อมสแกน Log ด้วย 25 ลายเซ็น MITRE ATT&amp;CK &amp; CVE สำคัญ</p>
+              <p class="lead">ตรวจสอบความเสี่ยงเครื่องจริงหรือวิเคราะห์ไฟล์ Snapshot แบบ Offline พร้อมสแกน Log ด้วย 29 ลายเซ็น MITRE ATT&amp;CK &amp; CVE ล่าสุด</p>
 
               <h2>ตรวจ Posture เครื่องแบบ Read-Only</h2>
               <p>ตรวจจับพอร์ตที่เปิดรับบน <code>0.0.0.0</code>, Firewall, ไฟล์ Config (SSH/Nginx/Docker), ไฟล์ <code>package.json</code> (<strong>React2Shell CVE-2025-55182</strong>) และสถานะ <strong>Windows IIS / .NET (NemesIIS CVE-2026-142748 &amp; IIS2Bleed CVE-2026-145705)</strong> โดยไม่แก้ค่าระบบ</p>
@@ -369,12 +369,13 @@ enixera-sec-bot --json rules coverage --profile container-k8s`
   --save-db`
               )}
 
-              <h2>ล่า Log ด้วย 25 ลายเซ็น MITRE &amp; CVE</h2>
-              <p>ตรวจจับ SSH Brute Force, Reverse Shell, Encoded PowerShell, SQLi, Webshell, Crypto Miner และช่องโหว่เซิร์ฟเวอร์สำคัญ:</p>
+              <h2>ล่า Log ด้วย 29 ลายเซ็น MITRE &amp; CVE</h2>
+              <p>ตรวจจับ SSH Brute Force, Reverse Shell, Encoded PowerShell, SQLi, Webshell, Crypto Miner และช่องโหว่เซิร์ฟเวอร์ล่าสุดปี 2026:</p>
               <ul>
                 <li><strong>Windows IIS / ASP.NET:</strong> <strong>NemesIIS (<code>CVE-2026-142748</code>)</strong> และ <strong>IIS2Bleed (<code>CVE-2026-145705</code>)</strong> — <code>w3wp.exe</code> แตก compiler/shell, URL linebreak breakout, และการยิง <code>WEB~1.CONFIG</code> / Range anomaly</li>
-                <li><strong>React / Next.js:</strong> <strong>React2Shell (<code>CVE-2025-55182</code>)</strong> — ตรวจ Node/Next.js แตก shell และเช็กเวอร์ชันเสี่ยงใน <code>package.json</code></li>
-                <li><strong>Apache Tomcat / Redis / OpenSSH:</strong> Tomcat <code>PUT</code> .jsp, Redis <code>CONFIG SET</code> เขียน cron/SSH, และ OpenSSH <strong>regreSSHion (<code>CVE-2024-6387</code>)</strong></li>
+                <li><strong>NGINX2Root (<code>CVE-2026-123007</code> / <code>CVE-2026-123633</code> / <code>CVE-2026-123634</code>):</strong> เช็กเวอร์ชัน NGINX เสี่ยง <code>&lt; 1.30.7</code> / <code>&lt; 1.31.9</code> เมื่อเปิด HTTP/2 และจับสัญญาณ worker crash / overflow</li>
+                <li><strong>React / Next.js &amp; Tomcat:</strong> <strong>React2Shell (<code>CVE-2025-55182</code>)</strong> — ตรวจ Node/Next.js แตก shell + เช็ก <code>package.json</code> และจับ Tomcat <code>PUT</code> .jsp</li>
+                <li><strong>Redis, PostgreSQL, Kubernetes &amp; OpenSSH:</strong> ตรวจ Redis (<code>CVE-2026-25243</code>, <code>CVE-2025-49844</code>), PostgreSQL (<code>CVE-2026-6460</code>, <code>CVE-2026-2005</code> pgcrypto), Kubernetes Control Plane (<code>CVE-2026-124275</code>, <code>CVE-2026-126533</code>) และ OpenSSH <strong>regreSSHion (<code>CVE-2024-6387</code>)</strong></li>
               </ul>
               ${codeBlock(
                 "สแกนหลายไฟล์พร้อมกัน",

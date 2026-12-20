@@ -99,15 +99,16 @@ def build_hardening_playbook(
         ],
         "container-k8s": [
             "Forbid `privileged: true`, hostPID/hostNetwork, and `/var/run/docker.sock` mounts via Pod Security Standards (`restricted`).",
+            "Upgrade Kubernetes control plane & `k8s.io/client-go` (`>= 1.37.4 / 1.36.8 / 1.35.12`) to mitigate `CVE-2026-124275` & `CVE-2026-126533`.",
             "Run containers as non-root with `readOnlyRootFilesystem: true` and dropped Linux capabilities (`drop: [ALL]`).",
             "Enable Kubernetes API audit logging and runtime syscall detection (Falco/Tetragon).",
             "Apply default-deny Kubernetes NetworkPolicies for ingress and egress.",
         ],
         "web-api": [
-            "Front all public web/API endpoints with WAF + rate limiting (Cloudflare / Nginx limit_req) and strict TLS 1.3.",
+            "Front all public web/API endpoints with WAF + rate limiting (Cloudflare / Nginx limit_req) and strict TLS 1.3; keep NGINX `>= 1.30.7` (stable) / `>= 1.31.9` (mainline) (`CVE-2026-123007` / `CVE-2026-123633`).",
             "Keep React Server Components / Next.js (`CVE-2025-55182` React2Shell) and Apache Tomcat (`CVE-2024-50379` / `readonly=true`) patched and block untrusted PUT methods.",
             "Disable directory listing, block execution in upload directories, and validate all inputs with parameterized queries.",
-            "Bind databases (PostgreSQL/MySQL/Redis/MongoDB) strictly to loopback or private subnets with ACL/auth + TLS (prevent Redis `CONFIG SET` abuse).",
+            "Patch PostgreSQL (`>= 18.7 / 17.12 / 16.16 / 15.20 / 14.25` for `CVE-2026-6460` / `CVE-2026-2005`) and Redis (`>= 7.2.14 / 7.4.9 / 8.2.6 / 8.4.3 / 8.6.3` for `CVE-2026-25243` / `CVE-2025-49844`), and bind databases strictly to private loopback/TLS.",
             "Enforce Cloud IMDSv2 to mitigate SSRF credential theft (`T1552.005`).",
         ],
         "cloud-infra": [
@@ -296,7 +297,7 @@ def run_investigation(
     playbook = build_hardening_playbook(server_profile, all_findings, db_path=db_path)
 
     result: dict[str, Any] = {
-        "agent": "enixera-sec-bot/0.4.0",
+        "agent": "enixera-sec-bot/0.5.0",
         "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "server_profile": server_profile,
         "risk": risk,

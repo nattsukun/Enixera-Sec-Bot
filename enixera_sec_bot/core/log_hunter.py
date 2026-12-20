@@ -298,6 +298,58 @@ SERVER_SIGNATURES: list[DetectionSignature] = [
         mitre_query="sshd segfault regresshion",
         recommendation="Upgrade OpenSSH >= 9.8p1 (or vendor-patched backport for CVE-2024-6387), temporarily set LoginGraceTime 0 if unpatched, and restrict SSH via firewall/VPN.",
     ),
+    DetectionSignature(
+        sig_id="SG-NGINX-HTTP2-EXPLOIT",
+        title="NGINX2Root (CVE-2026-123007 / CVE-2026-123633): HTTP/2 or Resolver Worker Crash / Overflow",
+        severity="critical",
+        tactic="Execution",
+        technique_ids=("T1190", "T1068"),
+        pattern=re.compile(
+            r"(nginx(?:\[\d+\]|:).*?(worker process \d+ exited on signal (11|6)|SIGSEGV|http2.*(window underflow|use-after-free)|drainbreak))",
+            re.I,
+        ),
+        mitre_query="nginx worker segfault http2 overflow",
+        recommendation="Upgrade NGINX >= 1.30.7 (stable) or >= 1.31.9 (mainline), disable HTTP/2 temporarily if unpatched, and inspect container/host for post-exploitation.",
+    ),
+    DetectionSignature(
+        sig_id="SG-REDIS-RESTORE-RDB",
+        title="Redis (CVE-2026-25243 / CVE-2025-49844 RediShell): RESTORE RDB Corruption or Lua UAF Abuse",
+        severity="critical",
+        tactic="Execution",
+        technique_ids=("T1190", "T1059"),
+        pattern=re.compile(
+            r"(redis-server(?:\[\d+\]|:).*?(SIGSEGV|crashed by signal|zipmap|listpack.*corrupt)|(\bRESTORE\b.{0,120}(zipmap|stream-cg|RDB).*|redish?ell))",
+            re.I,
+        ),
+        mitre_query="redis restore crash lua uaf",
+        recommendation="Upgrade Redis >= 7.2.14 / 7.4.9 / 8.2.6 / 8.4.3 / 8.6.3 immediately, disable RESTORE/EVAL for untrusted clients, and isolate Redis behind TLS/VPN.",
+    ),
+    DetectionSignature(
+        sig_id="SG-POSTGRES-PGCRYPTO-DDL",
+        title="PostgreSQL (CVE-2026-6460 / CVE-2026-2005): pgcrypto Overflow, Type-Confusion DDL, or COPY PROGRAM",
+        severity="critical",
+        tactic="Privilege Escalation",
+        technique_ids=("T1190", "T1068", "T1059"),
+        pattern=re.compile(
+            r"(postgres(?:\[\d+\]|:).*?(pgp_parse_pubenc_sesskey|pgp_pub_decrypt|Segmentation fault|COPY\s+.+\s+TO\s+PROGRAM|ALTER\s+TABLE\s+.+\s+SET\s+DATA\s+TYPE.*dblink))",
+            re.I,
+        ),
+        mitre_query="postgresql copy to program pgcrypto escalation",
+        recommendation="Upgrade PostgreSQL >= 18.7 / 17.12 / 16.16 / 15.20 / 14.25, revoke pg_execute_server_program, and audit pgcrypto/dblink role grants.",
+    ),
+    DetectionSignature(
+        sig_id="SG-K8S-CONTROLPLANE-ABUSE",
+        title="Kubernetes (CVE-2026-124275 / CVE-2026-126533): CRD JSONPath Race or GC Token Disclosure",
+        severity="high",
+        tactic="Credential Access",
+        technique_ids=("T1190", "T1528"),
+        pattern=re.compile(
+            r"((kube-apiserver|kube-controller-manager).{0,220}(concurrent map read and map write|jsonpath.*panic|system:serviceaccount:kube-system:generic-garbage-collector|ownerReferences.*unauthorized))",
+            re.I,
+        ),
+        mitre_query="kubernetes apiserver serviceaccount token rbac",
+        recommendation="Upgrade Kubernetes control plane >= 1.37.4 / 1.36.8 / 1.35.12, restrict CustomResourceDefinition write RBAC, and rotate kube-controller-manager GC tokens.",
+    ),
 ]
 
 IP_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
