@@ -26,6 +26,7 @@ from enixera_sec_bot.core.host_audit import (
     _parse_linux_ss,
     evaluate_k8s_version_cve,
     evaluate_nemesiis_posture,
+    evaluate_nemesiis_web_config,
     evaluate_nginx_version_cve,
     evaluate_openssh_version_cve,
     evaluate_package_json_cves,
@@ -286,9 +287,16 @@ def analyze_snapshot(
                 }
             )
 
-    # 6b. Windows IIS / .NET Framework NemesIIS (CVE-2026-142748) & IIS2Bleed (CVE-2026-145705)
+    # 6b. Windows IIS / .NET Framework NemesIIS (CVE-2026-142748), Autohunt IoCs & IIS2Bleed (CVE-2026-145705)
     if is_windows and isinstance(data.get("iis_posture"), dict):
-        findings.extend(evaluate_nemesiis_posture(data["iis_posture"], host_label=hostname))
+        iis_tel = dict(data["iis_posture"])
+        if "scheduled_tasks" not in iis_tel and isinstance(data.get("scheduled_tasks"), list):
+            iis_tel["scheduled_tasks"] = data["scheduled_tasks"]
+        if "local_admins" not in iis_tel and isinstance(data.get("local_admins"), list):
+            iis_tel["local_admins"] = data["local_admins"]
+        findings.extend(evaluate_nemesiis_posture(iis_tel, host_label=hostname))
+    if data.get("web_config"):
+        findings.extend(evaluate_nemesiis_web_config(str(data["web_config"]), source_label=f"{hostname}:web.config"))
 
     # 6c. OpenSSH regreSSHion, React2Shell, NGINX2Root, Redis, PostgreSQL & Kubernetes CVEs
     if data.get("openssh_version"):
@@ -358,7 +366,7 @@ def analyze_snapshot(
 
     result: dict[str, Any] = {
         "ok": True,
-        "agent": "enixera-sec-bot/0.5.0",
+        "agent": "enixera-sec-bot/0.5.1",
         "analysis_mode": "remote-snapshot-readonly",
         "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "server_profile": prof,

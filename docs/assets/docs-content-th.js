@@ -108,7 +108,7 @@
 </div>`;
 
   window.ENIXERA_DOCS_TH = {
-    version: "0.5.0",
+    version: "0.5.1",
     sections: [
       {
         key: "getting-started",
@@ -354,10 +354,10 @@ enixera-sec-bot --json rules coverage --profile container-k8s`
           {
             route: "/learn/0.3/tutorial/host-and-logs",
             title: "2. ตรวจ Host และล่า Log",
-            summary: "สแกนเครื่องแบบ Read-Only ล่า Log ด้วย 29 ลายเซ็น MITRE & CVE และวิเคราะห์ Snapshot แบบ Offline",
+            summary: "สแกนเครื่องแบบ Read-Only ล่า Log ด้วย 30 ลายเซ็น MITRE & CVE และคู่มือรับมือ NemesIIS Autohunt",
             html: `
               <h1>2. ตรวจ Host และล่าภัยคุกคามใน Log</h1>
-              <p class="lead">ตรวจสอบความเสี่ยงเครื่องจริงหรือวิเคราะห์ไฟล์ Snapshot แบบ Offline พร้อมสแกน Log ด้วย 29 ลายเซ็น MITRE ATT&amp;CK &amp; CVE ล่าสุด</p>
+              <p class="lead">ตรวจสอบความเสี่ยงเครื่องจริงหรือวิเคราะห์ไฟล์ Snapshot แบบ Offline พร้อมสแกน Log ด้วย 30 ลายเซ็น MITRE ATT&amp;CK &amp; CVE ล่าสุด</p>
 
               <h2>ตรวจ Posture เครื่องแบบ Read-Only</h2>
               <p>ตรวจจับพอร์ตที่เปิดรับบน <code>0.0.0.0</code>, Firewall, ไฟล์ Config (SSH/Nginx/Docker), ไฟล์ <code>package.json</code> (<strong>React2Shell CVE-2025-55182</strong>) และสถานะ <strong>Windows IIS / .NET (NemesIIS CVE-2026-142748 &amp; IIS2Bleed CVE-2026-145705)</strong> โดยไม่แก้ค่าระบบ</p>
@@ -380,6 +380,28 @@ enixera-sec-bot --json rules coverage --profile container-k8s`
               ${codeBlock(
                 "สแกนหลายไฟล์พร้อมกัน",
                 `enixera-sec-bot --json hunt /var/log/auth.log /var/log/nginx/access.log --max-lines 50000`
+              )}
+
+              <h2>แจ้งเตือนและวิธีรับมือ NemesIIS Autohunt (ThaiCERT 15 ธ.ค. 2569)</h2>
+              <p>อัปเดต <strong>v0.5.1</strong> เพิ่มการตรวจจับมัลแวร์ Worm <strong>NemesIIS Autohunt</strong> (<code>CVE-2026-142748</code> CVSS 9.8 + <code>CVE-2026-105519</code>) ที่แพร่กระจายอัตโนมัติบนเซิร์ฟเวอร์ IIS / Classic ASP.NET และมีประเทศไทยอยู่ในกลุ่มเป้าหมาย:</p>
+              <ul>
+                <li><strong>ลายเซ็น IoC ใน Log (<code>SG-IIS-NEMESIIS-AUTOHUNT-IOC</code>):</strong> User-Agent <code>autohunt/1.0</code>, โดเมน <code>x.trustx[.]cc</code> / <code>iispost.php</code>, Scheduled Tasks <code>WinDefUpd</code> / <code>WinDefUpdBoot</code>, บัญชีแฝง <code>nmsadm</code> และชื่อไฟล์ต้องสงสัย (<code>iis.exe</code>, <code>iisadmin.exe.exe</code>, <code>iisadmin.exe</code>, <code>dll.exe</code> — ควรตรวจพาธ ลายเซ็นดิจิทัล และ Hash ก่อนลบ)</li>
+                <li><strong>ตรวจ <code>web.config</code> ชั่วคราว:</strong> แจ้งเตือนหากเปิด <code>urlLinePragmas="true"</code> หรือ <code>Switch.System.IO.UseLegacyPathHandling=true</code></li>
+                <li><strong>Collector Windows:</strong> <code>collectors/collect_windows.ps1</code> เก็บรายชื่อ <code>local_admins</code> และ <code>defender_exclusions</code> แบบ Read-Only เพิ่มแล้ว</li>
+              </ul>
+              <table>
+                <thead><tr><th>Windows Server</th><th>.NET Framework</th><th>แพตช์วันที่ 8 ธ.ค. 2569 (KB)</th></tr></thead>
+                <tbody>
+                  <tr><td>Windows Server 2025</td><td>3.5 &amp; 4.8.1</td><td><code>KB5137282</code></td></tr>
+                  <tr><td>Windows Server 2022</td><td>3.5 &amp; 4.8.1 / 4.8</td><td><code>KB5137284</code> / <code>KB5137287</code></td></tr>
+                  <tr><td>Windows Server 2019</td><td>3.5 &amp; 4.8 / 4.7.2</td><td><code>KB5137289</code> / <code>KB5137290</code></td></tr>
+                  <tr><td>Windows Server 2016</td><td>4.8 / 3.5–4.7.2</td><td><code>KB5137295</code> / <code>KB5134786</code></td></tr>
+                </tbody>
+              </table>
+              ${callout(
+                "warning",
+                "ต้องลงแพตช์ + Reboot ทั้งเครื่อง",
+                "<p>ติดตั้งทั้งแพตช์ .NET (8 ธ.ค. 2569) และ Windows OOB IIS <code>CVE-2026-105519</code> (10 ธ.ค. 2569) จากนั้น <strong>Restart เซิร์ฟเวอร์ทั้งเครื่อง</strong> (การ Recycle App Pool ไม่เพียงพอ) และเปลี่ยน ASP.NET <code>machineKey</code> ใหม่ครับ</p>"
               )}
 
               <h2>ตรวจ Windows IIS &amp; NemesIIS (CVE-2026-142748)</h2>

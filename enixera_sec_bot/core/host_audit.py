@@ -120,17 +120,64 @@ def evaluate_nemesiis_posture(telemetry: dict[str, Any], host_label: str = "loca
     classic_dotnet_present = dotnet_v35 or dotnet_rel_int >= 394802 or bool(telemetry.get("aspnet_enabled"))
 
     hotfixes = telemetry.get("recent_hotfixes") or telemetry.get("hotfixes") or []
+    autohunt_kbs = {
+        "KB5137282",  # WS2025 .NET 3.5 & 4.8.1
+        "KB5137284",  # WS2022 .NET 3.5 & 4.8.1
+        "KB5137287",  # WS2022 .NET 3.5 & 4.8
+        "KB5137289",  # WS2019 .NET 3.5 & 4.8
+        "KB5137290",  # WS2019 .NET 3.5 & 4.7.2
+        "KB5137295",  # WS2016 .NET 4.8
+        "KB5134786",  # WS2016 .NET 3.5 / 4.6.2-4.7.2
+    }
     patched_dec2026 = False
     latest_date = ""
     for hf in hotfixes:
         if not isinstance(hf, dict):
             continue
+        kb_id = str(hf.get("HotFixID") or "").strip().upper()
         dt_str = _parse_hotfix_date(hf.get("InstalledOn") or hf.get("installed_on") or hf.get("date"))
         if dt_str and dt_str > latest_date:
             latest_date = dt_str
-        desc = f"{hf.get('HotFixID', '')} {hf.get('Description', '')}".lower()
+        if kb_id in autohunt_kbs:
+            patched_dec2026 = True
+            continue
+        desc = f"{kb_id} {hf.get('Description', '')}".lower()
         if dt_str >= NEMESIIS_PATCH_CUTOFF and (".net" in desc or "security update" in desc or "cumulative" in desc):
             patched_dec2026 = True
+
+    # NemesIIS Autohunt persistence / hidden admin account indicators (ThaiCERT Dec 15, 2026)
+    raw_admins = telemetry.get("local_admins") or []
+    for adm in raw_admins:
+        adm_str = adm if isinstance(adm, str) else str(adm.get("Name") or adm.get("name") or "")
+        if re.search(r"(^|[\\/])nmsadm$", adm_str.strip(), re.I):
+            findings.append(
+                {
+                    "id": "SG-IIS-AUTOHUNT-ADMIN",
+                    "category": "iis_nemesiis",
+                    "severity": "critical",
+                    "title": "NemesIIS Autohunt IoC: Rogue local administrator account `nmsadm` detected",
+                    "evidence": f"{host_label}: {adm_str.strip()}",
+                    "technique_ids": ["T1136.001", "T1098"],
+                    "recommendation": "Isolate host immediately, verify unauthorized admin accounts, rotate credentials & machineKey secrets, and rebuild if integrity cannot be verified.",
+                }
+            )
+            break
+
+    raw_tasks = telemetry.get("scheduled_tasks") or []
+    for tsk in raw_tasks:
+        tname = tsk if isinstance(tsk, str) else str(tsk.get("TaskName") or tsk.get("name") or "")
+        if re.search(r"^(WinDefUpd|WinDefUpdBoot)$", tname.strip(), re.I):
+            findings.append(
+                {
+                    "id": "SG-IIS-AUTOHUNT-TASK",
+                    "category": "iis_nemesiis",
+                    "severity": "critical",
+                    "title": f"NemesIIS Autohunt IoC: Suspicious Scheduled Task `{tname.strip()}` detected",
+                    "evidence": f"{host_label}: task={tname.strip()}",
+                    "technique_ids": ["T1053.005"],
+                    "recommendation": "Capture forensic evidence immediately, check Microsoft Defender exclusions, remove unauthorized persistence after isolation, and patch + reboot.",
+                }
+            )
 
     if classic_dotnet_present and not patched_dec2026:
         sev = "critical" if iis_running else "high"
@@ -143,7 +190,7 @@ def evaluate_nemesiis_posture(telemetry: dict[str, Any], host_label: str = "loca
                 "title": "NemesIIS (CVE-2026-142748) exposure: IIS + classic ASP.NET without verified Dec 2026+ patch",
                 "evidence": f"{host_label}: W3SVC={iis_status or 'installed'}, {dotnet_desc}, latest_hotfix={latest_date or 'none_recorded'}",
                 "technique_ids": ["T1190"],
-                "recommendation": "Apply Microsoft December 2026 .NET Framework Security Update (plus cumulative HTTP.sys/IIS updates for CVE-2026-145705 & CVE-2026-105519) and perform a full OS reboot.",
+                "recommendation": "Apply Dec 8, 2026 .NET Framework Security Update (WS2025: KB5137282; WS2022: KB5137284/KB5137287; WS2019: KB5137289/KB5137290; WS2016: KB5137295/KB5134786) plus Dec 10 OOB IIS update (CVE-2026-105519), then full OS reboot.",
             }
         )
 
@@ -173,6 +220,38 @@ def evaluate_nemesiis_posture(telemetry: dict[str, Any], host_label: str = "loca
             }
         )
 
+    return findings
+
+
+def evaluate_nemesiis_web_config(content: str, source_label: str = "web.config") -> list[dict[str, Any]]:
+    """Check ASP.NET web.config against ThaiCERT NemesIIS temporary mitigation recommendations."""
+    findings: list[dict[str, Any]] = []
+    if not content:
+        return findings
+    if re.search(r'urlLinePragmas\s*=\s*["\']true["\']', content, re.I):
+        findings.append(
+            {
+                "id": "SG-IIS-NEMESIIS-URLLINEPRAGMAS",
+                "category": "iis_nemesiis",
+                "severity": "high",
+                "title": "NemesIIS Mitigation Gap: `urlLinePragmas=\"true\"` enabled in web.config",
+                "evidence": f"{source_label}: urlLinePragmas=\"true\"",
+                "technique_ids": ["T1190"],
+                "recommendation": "Set `urlLinePragmas=\"false\"` in web.config and review LinePragmas directives in .aspx/.ascx/.master files while patching CVE-2026-142748.",
+            }
+        )
+    if re.search(r"Switch\.System\.IO\.UseLegacyPathHandling\s*=\s*true", content, re.I):
+        findings.append(
+            {
+                "id": "SG-IIS-NEMESIIS-LEGACY-PATH",
+                "category": "iis_nemesiis",
+                "severity": "medium",
+                "title": "NemesIIS Mitigation Gap: Legacy path handling enabled (`UseLegacyPathHandling=true`)",
+                "evidence": f"{source_label}: Switch.System.IO.UseLegacyPathHandling=true",
+                "technique_ids": ["T1190"],
+                "recommendation": "Set `Switch.System.IO.UseLegacyPathHandling=false` in AppContextSwitchOverrides after app testing (temporary mitigation only; patching still required).",
+            }
+        )
     return findings
 
 
@@ -689,6 +768,12 @@ def audit_config_directory(config_dir: str | Path) -> list[dict[str, Any]]:
             pkg_obj = json.loads(pj.read_text(encoding="utf-8-sig", errors="replace"))
             findings.extend(evaluate_package_json_cves(pkg_obj, source_label=str(pj)))
         except (OSError, json.JSONDecodeError):
+            continue
+
+    for wc in list(root.rglob("web.config"))[:15] + list(root.rglob("Web.config"))[:15]:
+        try:
+            findings.extend(evaluate_nemesiis_web_config(wc.read_text(encoding="utf-8-sig", errors="replace"), source_label=str(wc)))
+        except OSError:
             continue
 
     return findings

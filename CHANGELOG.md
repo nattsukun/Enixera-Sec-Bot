@@ -1,5 +1,13 @@
 # Changelog (`Enixera-Sec-Bot`)
 
+## v0.5.1 — 2026-12-21
+- **NemesIIS Autohunt Worm Advisory Update (ThaiCERT Dec 15, 2026 — 30 Log Signatures):**
+  - **New IoC Log Signature (`SG-IIS-NEMESIIS-AUTOHUNT-IOC`):** Detects User-Agent `autohunt/1.0`, C2/dropper `x.trustx.cc` / `iispost.php`, persistence tasks `WinDefUpd` / `WinDefUpdBoot`, hidden local admin `nmsadm`, and suspicious filenames (`iis.exe`, `iisadmin.exe.exe`, `iisadmin.exe`, `dll.exe`).
+  - **Official Dec 8 `.NET` KB Verification:** `evaluate_nemesiis_posture()` now explicitly verifies `KB5137282` (WS2025), `KB5137284`/`KB5137287` (WS2022), `KB5137289`/`KB5137290` (WS2019), and `KB5137295`/`KB5134786` (WS2016) plus `local_admins` (`nmsadm`) & `scheduled_tasks` (`WinDefUpd*`) checks.
+  - **ASP.NET `web.config` Mitigation Checks (`evaluate_nemesiis_web_config`):** Flags `urlLinePragmas="true"` and `Switch.System.IO.UseLegacyPathHandling=true` in both directory config audits and offline snapshots.
+  - **Windows Collector (`collectors/collect_windows.ps1`):** Added read-only `local_admins` (`Get-LocalGroupMember`) and `defender_exclusions` (`Get-MpPreference`) collection.
+  - **Docs / Advisory Update:** Added bilingual EN/TH **NemesIIS Autohunt Advisory & KB Matrix** to GitHub Pages manual (`docs/`), updated top-right GitHub link & clone URLs, and enabled cookieless Cloudflare Web Analytics.
+
 ## v0.5.0 — 2026-12-20
 - **2026 Critical Server CVE Expansion (29 Log Signatures + Version Evaluators + Remote Linux Collectors):**
   - **NGINX2Root (`CVE-2026-123007`, `CVE-2026-123633`, `CVE-2026-123634`, `CVE-2026-113425`):** Added `evaluate_nginx_version_cve()` checking vulnerable `< 1.30.7` (stable) / `< 1.31.9` (mainline) with HTTP/2 config severity escalation (`CRITICAL` when `http2` is configured), `nginx -v` telemetry in `collectors/collect_linux.sh` & `ssh_runner.py`, and `SG-NGINX-HTTP2-EXPLOIT` worker crash/overflow log signature.

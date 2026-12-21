@@ -427,3 +427,61 @@ def test_2026_nginx_redis_postgres_k8s_cves(tmp_path: Path) -> None:
     }.issubset(snap_ids)
 
 
+def test_nemesiis_autohunt_iocs_kb_and_web_config(tmp_path: Path) -> None:
+    kb_patched = {
+        "iis_installed": True,
+        "w3svc_status": "Running",
+        "w3wp_running": True,
+        "dotnet_v4_release": 528049,
+        "recent_hotfixes": [{"HotFixID": "KB5137284"}],
+        "pending_reboot": False,
+        "w3wp_children": [],
+    }
+    assert evaluate_nemesiis_posture(kb_patched, host_label="ws2022-clean") == []
+
+    infected = {
+        "iis_installed": True,
+        "w3svc_status": "Running",
+        "w3wp_running": True,
+        "dotnet_v4_release": 528049,
+        "recent_hotfixes": [{"HotFixID": "KB5137284"}],
+        "local_admins": ["WIN-SRV\\Administrator", "WIN-SRV\\nmsadm"],
+        "scheduled_tasks": [{"TaskName": "WinDefUpdBoot"}],
+    }
+    inf_ids = {f["id"] for f in evaluate_nemesiis_posture(infected, host_label="ws2022-hit")}
+    assert {"SG-IIS-AUTOHUNT-ADMIN", "SG-IIS-AUTOHUNT-TASK"}.issubset(inf_ids)
+
+    ah_log = tmp_path / "autohunt.log"
+    ah_log.write_text(
+        "GET /login.aspx 200 autohunt/1.0\n"
+        "POST http://x.trustx.cc/iispost.php dropped iisadmin.exe.exe\n",
+        encoding="utf-8",
+    )
+    hunt = scan_log_paths([str(ah_log)], enrich_catalog=False)
+    assert "SG-IIS-NEMESIIS-AUTOHUNT-IOC" in {f["id"] for f in hunt["findings"]}
+
+    site_dir = tmp_path / "iis_site"
+    site_dir.mkdir()
+    wc_text = (
+        '<configuration><system.web><compilation urlLinePragmas="true" /></system.web>'
+        '<runtime><AppContextSwitchOverrides value="Switch.System.IO.UseLegacyPathHandling=true" /></runtime></configuration>'
+    )
+    (site_dir / "web.config").write_text(wc_text, encoding="utf-8")
+    wc_ids = {f["id"] for f in audit_config_directory(site_dir)}
+    assert {"SG-IIS-NEMESIIS-URLLINEPRAGMAS", "SG-IIS-NEMESIIS-LEGACY-PATH"}.issubset(wc_ids)
+
+    snap = analyze_snapshot(
+        {
+            "hostname": "win-iis-09",
+            "os": "Windows",
+            "iis_posture": {"iis_installed": True, "w3svc_status": "Running", "dotnet_v4_release": 528049},
+            "local_admins": ["WIN-IIS-09\\nmsadm"],
+            "scheduled_tasks": [{"TaskName": "WinDefUpd"}],
+            "web_config": wc_text,
+        },
+        server_profile="windows-server",
+    )
+    s_ids = {f["id"] for f in snap["all_findings"]}
+    assert {"SG-IIS-AUTOHUNT-ADMIN", "SG-IIS-AUTOHUNT-TASK", "SG-IIS-NEMESIIS-URLLINEPRAGMAS"}.issubset(s_ids)
+
+

@@ -39,16 +39,25 @@ $latestIisLog = Get-ChildItem -Path "C:\inetpub\logs\LogFiles\W3SVC*\*.log" -Err
 if ($latestIisLog) {
     $iisLogTail = (Get-Content -Path $latestIisLog.FullName -Tail 150 -ErrorAction SilentlyContinue) -join "`n"
 }
+$localAdmins = @(Get-LocalGroupMember -Group "Administrators" -ErrorAction SilentlyContinue | ForEach-Object { [string]$_.Name })
+$mpPref = Get-MpPreference -ErrorAction SilentlyContinue
+$defExcl = [ordered]@{
+    exclusion_path      = @($mpPref.ExclusionPath)
+    exclusion_process   = @($mpPref.ExclusionProcess)
+    exclusion_extension = @($mpPref.ExclusionExtension)
+}
 
 $iisPosture = [ordered]@{
-    iis_installed     = [bool]$w3svc
-    w3svc_status      = if ($w3svc) { [string]$w3svc.Status } else { "absent" }
-    w3wp_running      = ($w3wpIds.Count -gt 0)
-    dotnet_v4_release = $dotnetV4Rel
-    dotnet_v35        = $dotnetV35
-    recent_hotfixes   = $hotfixes
-    pending_reboot    = [bool]$pendingReboot
-    w3wp_children     = $w3wpChildren
+    iis_installed       = [bool]$w3svc
+    w3svc_status        = if ($w3svc) { [string]$w3svc.Status } else { "absent" }
+    w3wp_running        = ($w3wpIds.Count -gt 0)
+    dotnet_v4_release   = $dotnetV4Rel
+    dotnet_v35          = $dotnetV35
+    recent_hotfixes     = $hotfixes
+    pending_reboot      = [bool]$pendingReboot
+    w3wp_children       = $w3wpChildren
+    local_admins        = $localAdmins
+    defender_exclusions = $defExcl
 }
 
 $snap = [ordered]@{
@@ -59,6 +68,7 @@ $snap = [ordered]@{
     release              = [System.Environment]::OSVersion.VersionString
     listening            = $listening
     firewall             = $firewall
+    local_admins         = $localAdmins
     scheduled_tasks      = $tasks
     recent_failed_logons = $failedLogons
     iis_posture          = $iisPosture

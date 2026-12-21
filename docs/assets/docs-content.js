@@ -108,7 +108,7 @@
 </div>`;
 
   window.ENIXERA_DOCS = {
-    version: "0.5.0",
+    version: "0.5.1",
     sections: [
       {
         key: "getting-started",
@@ -370,10 +370,10 @@ enixera-sec-bot --json rules coverage --profile container-k8s`
           {
             route: "/learn/0.3/tutorial/host-and-logs",
             title: "2. Host & Log Hunting",
-            summary: "Run read-only posture audits, hunt logs with 29 MITRE & CVE signatures, and analyze offline snapshots.",
+            summary: "Run read-only posture audits, hunt logs with 30 MITRE & CVE signatures, and review the NemesIIS Autohunt advisory.",
             html: `
               <h1>2. Host Audits &amp; Log Threat Hunting</h1>
-              <p class="lead">Inspect live or offline server posture and scan authentication, IIS/Nginx/Tomcat web, Node.js, PostgreSQL, Redis, and Kubernetes logs for 29 high-signal MITRE ATT&amp;CK &amp; CVE attack patterns.</p>
+              <p class="lead">Inspect live or offline server posture and scan authentication, IIS/Nginx/Tomcat web, Node.js, PostgreSQL, Redis, and Kubernetes logs for 30 high-signal MITRE ATT&amp;CK &amp; CVE attack patterns.</p>
 
               <h2>Local Read-Only Posture Audit</h2>
               <p>Checks listening sockets, risky public port exposures (e.g. Redis <code>6379</code>, Docker <code>2375</code>, MongoDB <code>27017</code>, SMB <code>445</code>), Windows IIS / .NET Framework patch posture (<strong>NemesIIS CVE-2026-142748</strong> &amp; <strong>IIS2Bleed CVE-2026-145705</strong>), and optional config directories (<code>sshd_config</code>, Nginx, <code>docker-compose.yml</code>, and <code>package.json</code> for <strong>React2Shell CVE-2025-55182</strong>):</p>
@@ -396,6 +396,28 @@ enixera-sec-bot --json rules coverage --profile container-k8s`
               ${codeBlock(
                 "Hunt Multiple Logs",
                 `enixera-sec-bot --json hunt /var/log/auth.log /var/log/nginx/access.log --max-lines 50000`
+              )}
+
+              <h2>Windows IIS &amp; NemesIIS Autohunt Advisory (ThaiCERT Dec 15, 2026)</h2>
+              <p>In addition to <code>CVE-2026-142748</code> (CVSS 9.8) and <code>CVE-2026-105519</code>, <strong>v0.5.1</strong> adds read-only checks for the self-propagating <strong>NemesIIS Autohunt</strong> worm targeting exposed IIS / classic ASP.NET servers (Thailand listed among targeted countries):</p>
+              <ul>
+                <li><strong>IoC Log Signature (<code>SG-IIS-NEMESIIS-AUTOHUNT-IOC</code>):</strong> User-Agent <code>autohunt/1.0</code>, domain <code>x.trustx[.]cc</code> / <code>iispost.php</code>, tasks <code>WinDefUpd</code> / <code>WinDefUpdBoot</code>, hidden admin account <code>nmsadm</code>, and dropped filenames (<code>iis.exe</code>, <code>iisadmin.exe.exe</code>, <code>iisadmin.exe</code>, <code>dll.exe</code> — always verify path/signature/hash).</li>
+                <li><strong>ASP.NET <code>web.config</code> Mitigations:</strong> Flags <code>urlLinePragmas="true"</code> and <code>Switch.System.IO.UseLegacyPathHandling=true</code> (temporary mitigations only; patching + full OS reboot required).</li>
+                <li><strong>Local Admins &amp; Defender Exclusions:</strong> <code>collectors/collect_windows.ps1</code> gathers read-only <code>local_admins</code> and <code>defender_exclusions</code>.</li>
+              </ul>
+              <table>
+                <thead><tr><th>Windows Server</th><th>.NET Framework</th><th>Dec 8, 2026 Security KB</th></tr></thead>
+                <tbody>
+                  <tr><td>Windows Server 2025</td><td>3.5 &amp; 4.8.1</td><td><code>KB5137282</code></td></tr>
+                  <tr><td>Windows Server 2022</td><td>3.5 &amp; 4.8.1 / 4.8</td><td><code>KB5137284</code> / <code>KB5137287</code></td></tr>
+                  <tr><td>Windows Server 2019</td><td>3.5 &amp; 4.8 / 4.7.2</td><td><code>KB5137289</code> / <code>KB5137290</code></td></tr>
+                  <tr><td>Windows Server 2016</td><td>4.8 / 3.5–4.7.2</td><td><code>KB5137295</code> / <code>KB5134786</code></td></tr>
+                </tbody>
+              </table>
+              ${callout(
+                "warning",
+                "Patching + Full OS Reboot Required",
+                "<p>Install both the Dec 8 .NET Framework update above and the Dec 10 OOB IIS update (<code>CVE-2026-105519</code>), then perform a <strong>full OS reboot</strong> (App Pool recycle is insufficient) and rotate ASP.NET <code>machineKey</code> secrets.</p>"
               )}
 
               <h2>Windows IIS &amp; NemesIIS / IIS2Bleed Checks</h2>

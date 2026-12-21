@@ -350,6 +350,19 @@ SERVER_SIGNATURES: list[DetectionSignature] = [
         mitre_query="kubernetes apiserver serviceaccount token rbac",
         recommendation="Upgrade Kubernetes control plane >= 1.37.4 / 1.36.8 / 1.35.12, restrict CustomResourceDefinition write RBAC, and rotate kube-controller-manager GC tokens.",
     ),
+    DetectionSignature(
+        sig_id="SG-IIS-NEMESIIS-AUTOHUNT-IOC",
+        title="NemesIIS Autohunt Worm IoC (ThaiCERT Dec 2026): C2/UA, Persistence Task, nmsadm, or Dropped Binary",
+        severity="critical",
+        tactic="Command and Control",
+        technique_ids=("T1190", "T1053.005", "T1136.001", "T1071.001"),
+        pattern=re.compile(
+            r"(autohunt/1\.0|x\.trustx(?:\[\.\]|\.)cc(?:/iispost\.php)?|\bWinDefUpd(?:Boot)?\b|\bnmsadm\b|\biisadmin\.exe\.exe\b|\b(?:iis|iisadmin|dll)\.exe\b)",
+            re.I,
+        ),
+        mitre_query="nemesiis autohunt iis worm persistence",
+        recommendation="ThaiCERT Dec 15, 2026 IoC match: verify binary path/signature/hash first, isolate host immediately, block x.trustx.cc outbound, remove unauthorized tasks/accounts, patch .NET (Dec 8 KBs) + IIS (Dec 10 OOB), reboot, and rotate machineKey/credentials.",
+    ),
 ]
 
 IP_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
