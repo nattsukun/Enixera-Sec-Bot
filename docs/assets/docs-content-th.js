@@ -194,7 +194,7 @@
                 {
                   label: "Linux / macOS",
                   file: "bash",
-                  code: `git clone https://github.com/<your-org>/Enixera-Sec-Bot.git
+                  code: `git clone https://github.com/nattsukun/Enixera-Sec-Bot.git
 cd Enixera-Sec-Bot
 
 python3 -m venv .venv
@@ -209,7 +209,7 @@ enixera-sec-bot --version`,
                 {
                   label: "Windows (PowerShell)",
                   file: "powershell",
-                  code: `git clone https://github.com/<your-org>/Enixera-Sec-Bot.git
+                  code: `git clone https://github.com/nattsukun/Enixera-Sec-Bot.git
 cd Enixera-Sec-Bot
 
 python -m venv .venv
