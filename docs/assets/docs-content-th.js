@@ -108,7 +108,7 @@
 </div>`;
 
   window.ENIXERA_DOCS_TH = {
-    version: "0.5.1",
+    version: "0.5.2",
     sections: [
       {
         key: "getting-started",
@@ -354,10 +354,10 @@ enixera-sec-bot --json rules coverage --profile container-k8s`
           {
             route: "/learn/0.3/tutorial/host-and-logs",
             title: "2. ตรวจ Host และล่า Log",
-            summary: "สแกนเครื่องแบบ Read-Only ล่า Log ด้วย 30 ลายเซ็น MITRE & CVE และคู่มือรับมือ NemesIIS Autohunt",
+            summary: "สแกนเครื่องแบบ Read-Only ล่า Log ด้วย 36 ลายเซ็น MITRE & CVE และคู่มือรับมือ NemesIIS Autohunt / CISA KEV ธ.ค. 2569",
             html: `
               <h1>2. ตรวจ Host และล่าภัยคุกคามใน Log</h1>
-              <p class="lead">ตรวจสอบความเสี่ยงเครื่องจริงหรือวิเคราะห์ไฟล์ Snapshot แบบ Offline พร้อมสแกน Log ด้วย 30 ลายเซ็น MITRE ATT&amp;CK &amp; CVE ล่าสุด</p>
+              <p class="lead">ตรวจสอบความเสี่ยงเครื่องจริงหรือวิเคราะห์ไฟล์ Snapshot แบบ Offline พร้อมสแกน Log ด้วย 36 ลายเซ็น MITRE ATT&amp;CK &amp; CVE ล่าสุด</p>
 
               <h2>ตรวจ Posture เครื่องแบบ Read-Only</h2>
               <p>ตรวจจับพอร์ตที่เปิดรับบน <code>0.0.0.0</code>, Firewall, ไฟล์ Config (SSH/Nginx/Docker), ไฟล์ <code>package.json</code> (<strong>React2Shell CVE-2025-55182</strong>) และสถานะ <strong>Windows IIS / .NET (NemesIIS CVE-2026-142748 &amp; IIS2Bleed CVE-2026-145705)</strong> โดยไม่แก้ค่าระบบ</p>
@@ -376,6 +376,7 @@ enixera-sec-bot --json rules coverage --profile container-k8s`
                 <li><strong>NGINX2Root (<code>CVE-2026-123007</code> / <code>CVE-2026-123633</code> / <code>CVE-2026-123634</code>):</strong> เช็กเวอร์ชัน NGINX เสี่ยง <code>&lt; 1.30.7</code> / <code>&lt; 1.31.9</code> เมื่อเปิด HTTP/2 และจับสัญญาณ worker crash / overflow</li>
                 <li><strong>React / Next.js &amp; Tomcat:</strong> <strong>React2Shell (<code>CVE-2025-55182</code>)</strong> — ตรวจ Node/Next.js แตก shell + เช็ก <code>package.json</code> และจับ Tomcat <code>PUT</code> .jsp</li>
                 <li><strong>Redis, PostgreSQL, Kubernetes &amp; OpenSSH:</strong> ตรวจ Redis (<code>CVE-2026-25243</code>, <code>CVE-2025-49844</code>), PostgreSQL (<code>CVE-2026-6460</code>, <code>CVE-2026-2005</code> pgcrypto), Kubernetes Control Plane (<code>CVE-2026-124275</code>, <code>CVE-2026-126533</code>) และ OpenSSH <strong>regreSSHion (<code>CVE-2024-6387</code>)</strong></li>
+                <li><strong>CISA KEV &amp; Enterprise (21–22 ธ.ค. 2569):</strong> OpenPanel (<code>CVE-2026-156530</code> &lt; 3.38.0), Oracle24Shell (<code>CVE-2026-127507</code>), Fortinet FortiWeb (<code>CVE-2026-142383</code>), Cisco ASA/FTD (<code>CVE-2026-131524</code>), Mitel MiCollab (<code>CVE-2026-155120</code>/<code>155121</code>), SAP NetWeaver (<code>CVE-2026-120017</code>), VMware vCenter (<code>CVE-2026-123903</code>) และ ONLYOFFICE (<code>CVE-2026-142119</code>)</li>
               </ul>
               ${codeBlock(
                 "สแกนหลายไฟล์พร้อมกัน",

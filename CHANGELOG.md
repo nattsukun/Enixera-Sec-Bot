@@ -1,5 +1,13 @@
 # Changelog (`Enixera-Sec-Bot`)
 
+## v0.5.2 — 2026-12-22
+- **Dec 21–22 CISA KEV & Enterprise Critical CVE Suite (36 Log Signatures total):**
+  - **OpenPanel (`CVE-2026-156530`, CVSS 9.9):** `evaluate_openpanel_version_cve()` (`< 3.38.0`) + `SG-OPENPANEL-SANDBOX-ESCAPE` (`globalThis`/`Reflect` webhook JS sandbox escape).
+  - **Oracle Database Oracle24Shell (`CVE-2026-127507`, CVSS 9.8):** `evaluate_oracle_db_version_cve()` (`< 19.33 / 23.26.4`) + `SG-ORACLE-XDB-24SHELL`.
+  - **Fortinet FortiWeb (`CVE-2026-142383`, CVSS 9.8):** `evaluate_fortiweb_version_cve()` (`< 8.0.6 / 7.6.10 / 7.4.14 / 7.2.13`) + `SG-FORTIWEB-AUTH-BYPASS`.
+  - **Enterprise KEV Log Signatures:** Added `SG-CISCO-ASA-VPN-OVERFLOW` (`CVE-2026-131524`, CVSS 10.0), `SG-MITEL-MICOLLAB-CMD` (`CVE-2026-155120`, `CVE-2026-155121`, `CVE-2026-146888`), and `SG-ENTERPRISE-AUTH-RCE` (SAP NetWeaver `CVE-2026-120017`, VMware vCenter `CVE-2026-123903`, ONLYOFFICE `CVE-2026-142119`).
+  - Wired `openpanel_version`, `oracle_version`, and `fortiweb_version` into `snapshot_analyzer.py` + updated bilingual EN/TH docs & `SKILL.md`.
+
 ## v0.5.1 — 2026-12-21
 - **NemesIIS Autohunt Worm Advisory Update (ThaiCERT Dec 15, 2026 — 30 Log Signatures):**
   - **New IoC Log Signature (`SG-IIS-NEMESIIS-AUTOHUNT-IOC`):** Detects User-Agent `autohunt/1.0`, C2/dropper `x.trustx.cc` / `iispost.php`, persistence tasks `WinDefUpd` / `WinDefUpdBoot`, hidden local admin `nmsadm`, and suspicious filenames (`iis.exe`, `iisadmin.exe.exe`, `iisadmin.exe`, `dll.exe`).

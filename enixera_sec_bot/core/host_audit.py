@@ -508,6 +508,97 @@ def evaluate_k8s_version_cve(
     return findings
 
 
+def evaluate_openpanel_version_cve(
+    openpanel_version: str,
+    host_label: str = "localhost",
+) -> list[dict[str, Any]]:
+    """Evaluate OpenPanel version for CVE-2026-156530 (CVSS 9.9 webhook JS sandbox escape, < 3.38.0)."""
+    findings: list[dict[str, Any]] = []
+    if not openpanel_version:
+        return findings
+    m = re.search(r"v?(\d+)\.(\d+)\.(\d+)", openpanel_version)
+    if not m:
+        return findings
+    ver = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    if ver < (3, 38, 0):
+        findings.append(
+            {
+                "id": "SG-CVE-2026-156530-OPENPANEL",
+                "category": "cve_exposure",
+                "severity": "critical",
+                "title": f"OpenPanel (CVE-2026-156530) sandbox escape RCE: v{ver[0]}.{ver[1]}.{ver[2]} (< 3.38.0)",
+                "evidence": f"{host_label}: {openpanel_version.strip()[:120]}",
+                "technique_ids": ["T1190", "T1059.007"],
+                "recommendation": "Upgrade OpenPanel to >= 3.38.0 immediately, restrict write-level webhook access, and rotate DB/Redis credentials.",
+            }
+        )
+    return findings
+
+
+def evaluate_oracle_db_version_cve(
+    oracle_version: str,
+    host_label: str = "localhost",
+) -> list[dict[str, Any]]:
+    """Evaluate Oracle Database version for Oracle24Shell (CVE-2026-127507, XML DB pre-auth RCE)."""
+    findings: list[dict[str, Any]] = []
+    if not oracle_version:
+        return findings
+    m = re.search(r"(\d{2})\.(\d+)(?:\.(\d+))?", oracle_version)
+    if not m:
+        return findings
+    ver = (int(m.group(1)), int(m.group(2)), int(m.group(3) or 0))
+    safe_map = {
+        19: (19, 33, 0),
+        23: (23, 26, 4),
+    }
+    if _is_below_branch_minima(ver, safe_map, 19):
+        findings.append(
+            {
+                "id": "SG-CVE-2026-127507-ORACLE",
+                "category": "cve_exposure",
+                "severity": "critical",
+                "title": f"Oracle24Shell (CVE-2026-127507) XML DB pre-auth RCE: Oracle {ver[0]}.{ver[1]}.{ver[2]}",
+                "evidence": f"{host_label}: {oracle_version.strip()[:120]}",
+                "technique_ids": ["T1190", "T1068"],
+                "recommendation": "Apply Oracle Dec 2026 CPU patch (upgrade >= 19.33 / 23.26.4 or matching 21c CPU) and restrict Oracle Net Listener/XDB exposure.",
+            }
+        )
+    return findings
+
+
+def evaluate_fortiweb_version_cve(
+    fortiweb_version: str,
+    host_label: str = "localhost",
+) -> list[dict[str, Any]]:
+    """Evaluate Fortinet FortiWeb version for CVE-2026-142383 (path traversal auth bypass)."""
+    findings: list[dict[str, Any]] = []
+    if not fortiweb_version:
+        return findings
+    m = re.search(r"v?(\d+)\.(\d+)\.(\d+)", fortiweb_version)
+    if not m:
+        return findings
+    ver = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    safe_map = {
+        (7, 2): (7, 2, 13),
+        (7, 4): (7, 4, 14),
+        (7, 6): (7, 6, 10),
+        (8, 0): (8, 0, 6),
+    }
+    if _is_below_branch_minima(ver, safe_map, (7, 2)):
+        findings.append(
+            {
+                "id": "SG-CVE-2026-142383-FORTIWEB",
+                "category": "cve_exposure",
+                "severity": "critical",
+                "title": f"Fortinet FortiWeb (CVE-2026-142383) auth bypass: v{ver[0]}.{ver[1]}.{ver[2]}",
+                "evidence": f"{host_label}: {fortiweb_version.strip()[:120]}",
+                "technique_ids": ["T1190", "T1078"],
+                "recommendation": "Upgrade FortiWeb to >= 8.0.6 / 7.6.10 / 7.4.14 / 7.2.13 immediately, restrict management GUI from public internet, and audit admin accounts.",
+            }
+        )
+    return findings
+
+
 def _collect_local_windows_iis_telemetry() -> dict[str, Any]:
     """Read-only check for IIS (W3SVC), .NET Framework release keys, hotfixes, pending reboot, and w3wp children."""
     # Fast-path via winreg so hosts without IIS avoid spawning powershell.exe (~3s cold start)

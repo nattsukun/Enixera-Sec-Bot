@@ -108,7 +108,7 @@
 </div>`;
 
   window.ENIXERA_DOCS = {
-    version: "0.5.1",
+    version: "0.5.2",
     sections: [
       {
         key: "getting-started",
@@ -370,10 +370,10 @@ enixera-sec-bot --json rules coverage --profile container-k8s`
           {
             route: "/learn/0.3/tutorial/host-and-logs",
             title: "2. Host & Log Hunting",
-            summary: "Run read-only posture audits, hunt logs with 30 MITRE & CVE signatures, and review the NemesIIS Autohunt advisory.",
+            summary: "Run read-only posture audits, hunt logs with 36 MITRE & CVE signatures, and review the NemesIIS Autohunt & Dec 2026 KEV advisories.",
             html: `
               <h1>2. Host Audits &amp; Log Threat Hunting</h1>
-              <p class="lead">Inspect live or offline server posture and scan authentication, IIS/Nginx/Tomcat web, Node.js, PostgreSQL, Redis, and Kubernetes logs for 30 high-signal MITRE ATT&amp;CK &amp; CVE attack patterns.</p>
+              <p class="lead">Inspect live or offline server posture and scan authentication, IIS/Nginx/Tomcat web, Node.js, PostgreSQL, Redis, Kubernetes, OpenPanel, Oracle XDB, FortiWeb, and enterprise logs for 36 high-signal MITRE ATT&amp;CK &amp; CVE attack patterns.</p>
 
               <h2>Local Read-Only Posture Audit</h2>
               <p>Checks listening sockets, risky public port exposures (e.g. Redis <code>6379</code>, Docker <code>2375</code>, MongoDB <code>27017</code>, SMB <code>445</code>), Windows IIS / .NET Framework patch posture (<strong>NemesIIS CVE-2026-142748</strong> &amp; <strong>IIS2Bleed CVE-2026-145705</strong>), and optional config directories (<code>sshd_config</code>, Nginx, <code>docker-compose.yml</code>, and <code>package.json</code> for <strong>React2Shell CVE-2025-55182</strong>):</p>
@@ -392,6 +392,7 @@ enixera-sec-bot --json rules coverage --profile container-k8s`
                 <li><strong>NGINX2Root (<code>CVE-2026-123007</code> / <code>CVE-2026-123633</code> / <code>CVE-2026-123634</code>):</strong> NGINX <code>&lt; 1.30.7</code> / <code>&lt; 1.31.9</code> HTTP/2 &amp; resolver RCE checks + worker SIGSEGV crash probes.</li>
                 <li><strong>React / Next.js &amp; Tomcat:</strong> <strong>React2Shell (<code>CVE-2025-55182</code>)</strong> RSC payload markers &amp; <code>package.json</code> checks; Tomcat partial <code>PUT</code> JSP uploads.</li>
                 <li><strong>Redis, PostgreSQL, K8s &amp; OpenSSH:</strong> Redis (<code>CVE-2026-25243</code>, <code>CVE-2025-49844</code> RediShell), PostgreSQL (<code>CVE-2026-6460</code>, <code>CVE-2026-2005</code> pgcrypto), Kubernetes Control Plane (<code>CVE-2026-124275</code>, <code>CVE-2026-126533</code>), and OpenSSH <strong>regreSSHion (<code>CVE-2024-6387</code>)</strong>.</li>
+                <li><strong>Dec 21–22, 2026 CISA KEV &amp; Enterprise Suite:</strong> OpenPanel (<code>CVE-2026-156530</code> &lt; 3.38.0), Oracle24Shell (<code>CVE-2026-127507</code> &lt; 19.33 / 23.26.4), Fortinet FortiWeb (<code>CVE-2026-142383</code>), Cisco ASA/FTD (<code>CVE-2026-131524</code>), Mitel MiCollab (<code>CVE-2026-155120</code>/<code>155121</code>), SAP NetWeaver (<code>CVE-2026-120017</code>), VMware vCenter (<code>CVE-2026-123903</code>), and ONLYOFFICE (<code>CVE-2026-142119</code>).</li>
               </ul>
               ${codeBlock(
                 "Hunt Multiple Logs",

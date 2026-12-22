@@ -24,11 +24,14 @@ from enixera_sec_bot.core.host_audit import (
     RISKY_PUBLIC_PORTS,
     SUSPICIOUS_CMD_PATTERNS,
     _parse_linux_ss,
+    evaluate_fortiweb_version_cve,
     evaluate_k8s_version_cve,
     evaluate_nemesiis_posture,
     evaluate_nemesiis_web_config,
     evaluate_nginx_version_cve,
+    evaluate_openpanel_version_cve,
     evaluate_openssh_version_cve,
+    evaluate_oracle_db_version_cve,
     evaluate_package_json_cves,
     evaluate_postgres_version_cve,
     evaluate_redis_version_cve,
@@ -321,6 +324,12 @@ def analyze_snapshot(
         findings.extend(evaluate_postgres_version_cve(str(data["postgres_version"]), host_label=hostname))
     if data.get("kube_version"):
         findings.extend(evaluate_k8s_version_cve(str(data["kube_version"]), host_label=hostname))
+    if data.get("openpanel_version"):
+        findings.extend(evaluate_openpanel_version_cve(str(data["openpanel_version"]), host_label=hostname))
+    if data.get("oracle_version"):
+        findings.extend(evaluate_oracle_db_version_cve(str(data["oracle_version"]), host_label=hostname))
+    if data.get("fortiweb_version"):
+        findings.extend(evaluate_fortiweb_version_cve(str(data["fortiweb_version"]), host_label=hostname))
     if isinstance(data.get("package_json"), dict):
         findings.extend(evaluate_package_json_cves(data["package_json"], source_label=f"{hostname}:package.json"))
 
@@ -366,7 +375,7 @@ def analyze_snapshot(
 
     result: dict[str, Any] = {
         "ok": True,
-        "agent": "enixera-sec-bot/0.5.1",
+        "agent": "enixera-sec-bot/0.5.2",
         "analysis_mode": "remote-snapshot-readonly",
         "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "server_profile": prof,
