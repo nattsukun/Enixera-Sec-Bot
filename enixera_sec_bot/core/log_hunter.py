@@ -441,6 +441,58 @@ SERVER_SIGNATURES: list[DetectionSignature] = [
         mitre_query="vcenter sap netweaver onlyoffice viewstate",
         recommendation="Verify vendor patches for CVE-2026-120017 (SAP), CVE-2026-123903 (vCenter), and CVE-2026-142119 (ONLYOFFICE), audit privileged accounts, and isolate management interfaces.",
     ),
+    DetectionSignature(
+        sig_id="SG-JAVA4SHELL-BASE64-CRASH",
+        title="Java4Shell (CVE-2026-114938): HotSpot JVM AVX-512 Base64 Decoder Crash / Heap Overflow",
+        severity="critical",
+        tactic="Execution",
+        technique_ids=("T1190", "T1068"),
+        pattern=re.compile(
+            r"((hs_err_pid|SIGSEGV|EXCEPTION_ACCESS_VIOLATION).{0,220}(Base64|decodeBlock|encodeBlock|UseBASE64Intrinsics|avx512))",
+            re.I,
+        ),
+        mitre_query="java jvm segfault base64 overflow",
+        recommendation="Patch JDK/JRE to Nov 2026+ CPU release immediately; interim mitigation: start JVM with -XX:-UseBASE64Intrinsics.",
+    ),
+    DetectionSignature(
+        sig_id="SG-JAVA-STRUTS-SPRING-RCE",
+        title="Java Frameworks (Struts CVE-2026-104711 / Spring CVE-2026-59270 & 59409 / Tomcat CVE-2026-135281)",
+        severity="critical",
+        tactic="Initial Access",
+        technique_ids=("T1190", "T1059", "T1003"),
+        pattern=re.compile(
+            r"((ognl\.|struts.{0,140}(#context|_memberAccess|getRuntime)|/actuator/heapdump\b.{0,80}\b200\b|spring.{0,140}(ldap.*rce|EmbeddedLdap)|tomcat.{0,140}(http2.*under-read|stream.*mix-up)))",
+            re.I,
+        ),
+        mitre_query="struts ognl spring actuator heapdump",
+        recommendation="Upgrade Struts >= 6.12.0 / 7.4.0, apply Spring Boot/Security & Tomcat Dec 2026 patches, and disable public /actuator/heapdump endpoints.",
+    ),
+    DetectionSignature(
+        sig_id="SG-PHP-MODPHP-JIT-CRASH",
+        title="PHP Runtime (CVE-2026-151113/150630 mod_php UAF, CVE-2026-150691 OPcache JIT, PHP2Shell CVE-2026-109618)",
+        severity="critical",
+        tactic="Execution",
+        technique_ids=("T1190", "T1068"),
+        pattern=re.compile(
+            r"((apache2|httpd|php-fpm).{0,200}(mod_php|libphp|zend_jit|opcache\.jit).{0,140}(SIGSEGV|segmentation fault|use-after-free|corrupt)|php2shell)",
+            re.I,
+        ),
+        mitre_query="php mod_php opcache jit segfault",
+        recommendation="Upgrade PHP >= 8.2.37 / 8.3.38 / 8.4.29 / 8.5.14 / 8.6.1, restart php-fpm/web server; interim: disable opcache.jit and migrate off mod_php.",
+    ),
+    DetectionSignature(
+        sig_id="SG-PHP-MULTIBYTE-INJECT",
+        title="PHP Legacy Encoding Injection (CVE-2026-128988 Shell Escaping / CVE-2026-151070 mysqlnd SQLi)",
+        severity="high",
+        tactic="Initial Access",
+        technique_ids=("T1190", "T1059"),
+        pattern=re.compile(
+            r"((gb18030).{0,180}(escapeshellarg|escapeshellcmd|mysqlnd|mysqli|pdo_mysql|UNION\s+SELECT|;\s*(?:id|whoami|curl|wget)))",
+            re.I,
+        ),
+        mitre_query="php gb18030 escapeshellarg mysqlnd sqli",
+        recommendation="Upgrade PHP to Dec 2026 patched release (>= 8.2.37 / 8.3.38 / 8.4.29 / 8.5.14 / 8.6.1) and enforce strict utf8mb4 connection encodings.",
+    ),
 ]
 
 IP_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")

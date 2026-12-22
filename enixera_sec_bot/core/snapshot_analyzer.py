@@ -25,6 +25,7 @@ from enixera_sec_bot.core.host_audit import (
     SUSPICIOUS_CMD_PATTERNS,
     _parse_linux_ss,
     evaluate_fortiweb_version_cve,
+    evaluate_java_jvm_cve,
     evaluate_k8s_version_cve,
     evaluate_nemesiis_posture,
     evaluate_nemesiis_web_config,
@@ -33,6 +34,7 @@ from enixera_sec_bot.core.host_audit import (
     evaluate_openssh_version_cve,
     evaluate_oracle_db_version_cve,
     evaluate_package_json_cves,
+    evaluate_php_version_cve,
     evaluate_postgres_version_cve,
     evaluate_redis_version_cve,
 )
@@ -330,6 +332,24 @@ def analyze_snapshot(
         findings.extend(evaluate_oracle_db_version_cve(str(data["oracle_version"]), host_label=hostname))
     if data.get("fortiweb_version"):
         findings.extend(evaluate_fortiweb_version_cve(str(data["fortiweb_version"]), host_label=hostname))
+    if data.get("php_version"):
+        findings.extend(
+            evaluate_php_version_cve(
+                str(data["php_version"]),
+                php_ini=str(data.get("php_ini") or ""),
+                apache_modules=str(data.get("apache_modules") or ""),
+                host_label=hostname,
+            )
+        )
+    if data.get("java_version"):
+        findings.extend(
+            evaluate_java_jvm_cve(
+                str(data["java_version"]),
+                jvm_opts=str(data.get("jvm_opts") or ""),
+                cpu_flags=str(data.get("cpu_flags") or ""),
+                host_label=hostname,
+            )
+        )
     if isinstance(data.get("package_json"), dict):
         findings.extend(evaluate_package_json_cves(data["package_json"], source_label=f"{hostname}:package.json"))
 
@@ -375,7 +395,7 @@ def analyze_snapshot(
 
     result: dict[str, Any] = {
         "ok": True,
-        "agent": "enixera-sec-bot/0.5.2",
+        "agent": "enixera-sec-bot/0.5.3",
         "analysis_mode": "remote-snapshot-readonly",
         "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "server_profile": prof,

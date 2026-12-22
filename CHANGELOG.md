@@ -1,5 +1,12 @@
 # Changelog (`Enixera-Sec-Bot`)
 
+## v0.5.3 — 2026-12-23
+- **Java & PHP 2026 Critical CVE Suite (40 Log Signatures total):**
+  - **Java4Shell (`CVE-2026-114938`):** Added `evaluate_java_jvm_cve()` checking unpatched HotSpot JVM branches (`< 8u471 / 11.0.29 / 17.0.17 / 21.0.9 / 25.0.1`), AVX-512 CPU flag risk scoring, and `-XX:-UseBASE64Intrinsics` workaround recognition + `SG-JAVA4SHELL-BASE64-CRASH` log signature.
+  - **Java Frameworks (`SG-JAVA-STRUTS-SPRING-RCE`):** Detects Apache Struts OGNL (`CVE-2026-104711`), Spring Security LDAP RCE (`CVE-2026-59270`), Spring Boot Actuator `/actuator/heapdump` exposure (`CVE-2026-59409`), and Apache Tomcat HTTP/2 (`CVE-2026-135281`).
+  - **PHP Dec 2026 15-CVE Batch & PHP2Shell (`CVE-2026-151113`, `CVE-2026-150630`, `CVE-2026-150691`, `CVE-2026-128988`, `CVE-2026-151070`, `CVE-2026-109618`/`109619`):** Added `evaluate_php_version_cve()` checking `< 8.2.37 / 8.3.38 / 8.4.29 / 8.5.14 / 8.6.1`, Apache `mod_php` & `opcache.jit` config risk escalation + `SG-PHP-MODPHP-JIT-CRASH` and `SG-PHP-MULTIBYTE-INJECT` log signatures.
+  - Wired `php_version` (`php_ini`, `apache_modules`) and `java_version` (`jvm_opts`, `cpu_flags`) into `snapshot_analyzer.py` + updated EN/TH docs & `SKILL.md`.
+
 ## v0.5.2 — 2026-12-22
 - **Dec 21–22 CISA KEV & Enterprise Critical CVE Suite (36 Log Signatures total):**
   - **OpenPanel (`CVE-2026-156530`, CVSS 9.9):** `evaluate_openpanel_version_cve()` (`< 3.38.0`) + `SG-OPENPANEL-SANDBOX-ESCAPE` (`globalThis`/`Reflect` webhook JS sandbox escape).

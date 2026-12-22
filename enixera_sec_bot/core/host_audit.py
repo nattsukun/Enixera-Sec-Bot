@@ -599,6 +599,100 @@ def evaluate_fortiweb_version_cve(
     return findings
 
 
+def evaluate_php_version_cve(
+    php_version: str,
+    php_ini: str = "",
+    apache_modules: str = "",
+    host_label: str = "localhost",
+) -> list[dict[str, Any]]:
+    """Evaluate PHP runtime for Dec 2026 15-CVE batch (CVE-2026-151113/150630/150691/128988/151070) & PHP2Shell."""
+    findings: list[dict[str, Any]] = []
+    if not php_version:
+        return findings
+    m = re.search(r"(\d+)\.(\d+)\.(\d+)", php_version)
+    if not m:
+        return findings
+    ver = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    safe_map = {
+        (8, 2): (8, 2, 37),
+        (8, 3): (8, 3, 38),
+        (8, 4): (8, 4, 29),
+        (8, 5): (8, 5, 14),
+        (8, 6): (8, 6, 1),
+    }
+    if _is_below_branch_minima(ver, safe_map, (8, 2)):
+        has_mod_php = bool(re.search(r"\b(mod_php|php\d*_module)\b", apache_modules or "", re.I))
+        jit_enabled = bool(
+            php_ini
+            and re.search(r"^\s*opcache\.jit\s*=\s*(?!0\b|off\b|disable\b|false\b)\S+", php_ini, re.I | re.M)
+        )
+        context_bits: list[str] = []
+        if has_mod_php:
+            context_bits.append("Apache mod_php active (CVE-2026-151113/150630 RCE)")
+        if jit_enabled:
+            context_bits.append("OPcache JIT enabled (CVE-2026-150691)")
+        extra = f" [{'; '.join(context_bits)}]" if context_bits else ""
+        findings.append(
+            {
+                "id": "SG-CVE-2026-151113-PHP",
+                "category": "cve_exposure",
+                "severity": "critical" if (has_mod_php or jit_enabled or ver < (8, 2, 0)) else "high",
+                "title": f"PHP Dec 2026 Critical CVEs / PHP2Shell exposure: PHP {ver[0]}.{ver[1]}.{ver[2]}{extra}",
+                "evidence": f"{host_label}: {php_version.strip()[:120]}",
+                "technique_ids": ["T1190", "T1059"],
+                "recommendation": "Upgrade PHP >= 8.2.37 / 8.3.38 / 8.4.29 / 8.5.14 / 8.6.1 (or vendor LTS backport), restart php-fpm/web server; interim: migrate off mod_php, set opcache.jit=disable, enforce utf8mb4.",
+            }
+        )
+    return findings
+
+
+def evaluate_java_jvm_cve(
+    java_version: str,
+    jvm_opts: str = "",
+    cpu_flags: str = "",
+    host_label: str = "localhost",
+) -> list[dict[str, Any]]:
+    """Evaluate HotSpot JVM version for Java4Shell (CVE-2026-114938, x86-64 AVX-512 Base64 heap overflow)."""
+    findings: list[dict[str, Any]] = []
+    if not java_version:
+        return findings
+    if re.search(r"-XX:-UseBASE64Intrinsics\b", jvm_opts or ""):
+        return findings
+    ver: tuple[int, int, int] | None = None
+    m8 = re.search(r"1\.8\.0[_.](\d+)", java_version)
+    if m8:
+        ver = (8, 0, int(m8.group(1)))
+    else:
+        m = re.search(r"\b(\d{2})\.(\d+)\.(\d+)", java_version)
+        if m:
+            ver = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    if not ver:
+        return findings
+    safe_map = {
+        8: (8, 0, 471),
+        11: (11, 0, 29),
+        17: (17, 0, 17),
+        21: (21, 0, 9),
+        25: (25, 0, 1),
+    }
+    if _is_below_branch_minima(ver, safe_map, 8):
+        flags_l = (cpu_flags or "").lower()
+        non_avx512 = bool(flags_l) and ("avx512" not in flags_l)
+        sev = "high" if non_avx512 else "critical"
+        findings.append(
+            {
+                "id": "SG-CVE-2026-114938-JAVA4SHELL",
+                "category": "cve_exposure",
+                "severity": sev,
+                "title": f"Java4Shell (CVE-2026-114938) HotSpot JVM Base64 overflow: JDK {ver[0]}.{ver[1]}.{ver[2]}",
+                "evidence": f"{host_label}: {java_version.strip()[:120]}",
+                "technique_ids": ["T1190", "T1068"],
+                "recommendation": "Upgrade JDK/JRE to Nov 2026+ CPU baseline (>= 8u471 / 11.0.29 / 17.0.17 / 21.0.9 / 25.0.1); interim workaround: add JVM flag -XX:-UseBASE64Intrinsics.",
+            }
+        )
+    return findings
+
+
 def _collect_local_windows_iis_telemetry() -> dict[str, Any]:
     """Read-only check for IIS (W3SVC), .NET Framework release keys, hotfixes, pending reboot, and w3wp children."""
     # Fast-path via winreg so hosts without IIS avoid spawning powershell.exe (~3s cold start)
