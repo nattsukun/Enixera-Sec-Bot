@@ -1,5 +1,11 @@
 # Changelog (`Enixera-Sec-Bot`)
 
+## v0.5.4 — 2026-12-24
+- **Dec 22–24 CISA KEV, Node.js 26 & ServiceNow AI Critical CVE Suite (43 Log Signatures total):**
+  - **Node.js 26 (`CVE-2026-143945`, CVSS 9.8):** Added `evaluate_nodejs_version_cve()` (`26.x < 26.15.1` V8 `JSON.parse()` Use-After-Free) + `SG-NODEJS-V8-JSON-UAF` log signature & `snapshot_analyzer.py` hook (`node_version`).
+  - **ServiceNow AI Platform (`CVE-2026-138442`, CVSS 10.0, CISA KEV Dec 22):** Added `SG-SERVICENOW-AI-SANDBOX` detecting pre-auth unsafe reflection / sandbox escape probes.
+  - **CISA KEV Dec 23 (BOD 26-04 due Dec 26):** Added `SG-MOVABLETYPE-CATDV-KEV` (Six Apart Movable Type `CVE-2026-144980`/`CVE-2026-125615` & Quantum CatDV Server `CVE-2026-156441`/`CVE-2026-156442`), updated `SG-MITEL-MICOLLAB-CMD` with `CVE-2026-158912` (CVSS 10.0), and enriched `SG-ORACLE-XDB-24SHELL` with `qmhParseAuth`.
+
 ## v0.5.3 — 2026-12-23
 - **Java & PHP 2026 Critical CVE Suite (40 Log Signatures total):**
   - **Java4Shell (`CVE-2026-114938`):** Added `evaluate_java_jvm_cve()` checking unpatched HotSpot JVM branches (`< 8u471 / 11.0.29 / 17.0.17 / 21.0.9 / 25.0.1`), AVX-512 CPU flag risk scoring, and `-XX:-UseBASE64Intrinsics` workaround recognition + `SG-JAVA4SHELL-BASE64-CRASH` log signature.

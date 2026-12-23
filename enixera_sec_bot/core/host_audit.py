@@ -693,6 +693,33 @@ def evaluate_java_jvm_cve(
     return findings
 
 
+def evaluate_nodejs_version_cve(
+    node_version: str,
+    host_label: str = "localhost",
+) -> list[dict[str, Any]]:
+    """Evaluate Node.js 26 runtime for CVE-2026-143945 (CVSS 9.8 V8 JSON.parse Use-After-Free, < 26.15.1)."""
+    findings: list[dict[str, Any]] = []
+    if not node_version:
+        return findings
+    m = re.search(r"v?(\d+)\.(\d+)\.(\d+)", node_version)
+    if not m:
+        return findings
+    ver = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    if ver[0] == 26 and ver < (26, 15, 1):
+        findings.append(
+            {
+                "id": "SG-CVE-2026-143945-NODEJS",
+                "category": "cve_exposure",
+                "severity": "critical",
+                "title": f"Node.js 26 (CVE-2026-143945) V8 JSON.parse() UAF RCE: v{ver[0]}.{ver[1]}.{ver[2]} (< 26.15.1)",
+                "evidence": f"{host_label}: {node_version.strip()[:120]}",
+                "technique_ids": ["T1190", "T1068"],
+                "recommendation": "Upgrade Node.js 26 runtime to >= 26.15.1 immediately and enforce strict JSON body size/depth limits at reverse proxy/API gateway.",
+            }
+        )
+    return findings
+
+
 def _collect_local_windows_iis_telemetry() -> dict[str, Any]:
     """Read-only check for IIS (W3SVC), .NET Framework release keys, hotfixes, pending reboot, and w3wp children."""
     # Fast-path via winreg so hosts without IIS avoid spawning powershell.exe (~3s cold start)

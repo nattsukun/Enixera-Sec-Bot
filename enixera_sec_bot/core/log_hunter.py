@@ -383,7 +383,7 @@ SERVER_SIGNATURES: list[DetectionSignature] = [
         tactic="Initial Access",
         technique_ids=("T1190", "T1068"),
         pattern=re.compile(
-            r"((xdb|tnslsnr|ora-0\d{4}).{0,200}(xml\s*db|http.*overflow|ORA-07445|ORA-00600|core dumped|unauthenticated.*xdb))",
+            r"((xdb|tnslsnr|ora-0\d{4}|qmhParseAuth).{0,200}(xml\s*db|http.*overflow|ORA-07445|ORA-00600|core dumped|unauthenticated.*xdb|qmhParseAuth))",
             re.I,
         ),
         mitre_query="oracle xdb listener exploitation",
@@ -417,7 +417,7 @@ SERVER_SIGNATURES: list[DetectionSignature] = [
     ),
     DetectionSignature(
         sig_id="SG-MITEL-MICOLLAB-CMD",
-        title="Mitel MiCollab / MiVoice (CVE-2026-155120 / CVE-2026-155121): Auth Bypass / Command Injection",
+        title="Mitel MiCollab / MiVoice / NPM (CVE-2026-158912 CVSS 10.0 / CVE-2026-155120 / CVE-2026-155121): Auth Bypass / Command Injection",
         severity="critical",
         tactic="Initial Access",
         technique_ids=("T1190", "T1059", "T1505.003"),
@@ -492,6 +492,45 @@ SERVER_SIGNATURES: list[DetectionSignature] = [
         ),
         mitre_query="php gb18030 escapeshellarg mysqlnd sqli",
         recommendation="Upgrade PHP to Dec 2026 patched release (>= 8.2.37 / 8.3.38 / 8.4.29 / 8.5.14 / 8.6.1) and enforce strict utf8mb4 connection encodings.",
+    ),
+    DetectionSignature(
+        sig_id="SG-NODEJS-V8-JSON-UAF",
+        title="Node.js 26 (CVE-2026-143945, CVSS 9.8): V8 JSON.parse() Use-After-Free / Heap Crash",
+        severity="critical",
+        tactic="Execution",
+        technique_ids=("T1190", "T1068"),
+        pattern=re.compile(
+            r"((node(?:\[\d+\]|:|\s)|v8::internal).{0,200}(JsonParser|JSON\.parse|use-after-free|SIGSEGV|FATAL ERROR.*heap).{0,120}(json|parse|SIGSEGV|abort|corrupt)?)",
+            re.I,
+        ),
+        mitre_query="nodejs v8 json parser segfault uaf",
+        recommendation="Upgrade Node.js 26 to >= 26.15.1 immediately and enforce strict JSON payload depth/size limits at the API gateway.",
+    ),
+    DetectionSignature(
+        sig_id="SG-SERVICENOW-AI-SANDBOX",
+        title="ServiceNow AI Platform (CVE-2026-138442, CVSS 10.0, CISA KEV): Pre-Auth Unsafe Reflection / Sandbox Escape",
+        severity="critical",
+        tactic="Initial Access",
+        technique_ids=("T1190", "T1059"),
+        pattern=re.compile(
+            r"((servicenow|glide\.|now_ai).{0,200}(unsafe.?reflection|sandbox.?escape|GlideEvaluator|script.?sandbox|CVE-2026-138442))",
+            re.I,
+        ),
+        mitre_query="servicenow sandbox escape reflection rce",
+        recommendation="Apply ServiceNow Dec 2026 emergency patch for CVE-2026-138442 immediately on self-hosted/partner instances and audit Glide script execution logs.",
+    ),
+    DetectionSignature(
+        sig_id="SG-MOVABLETYPE-CATDV-KEV",
+        title="CISA KEV Dec 23: Movable Type (CVE-2026-144980 / CVE-2026-125615) & Quantum CatDV (CVE-2026-156441 / CVE-2026-156442)",
+        severity="critical",
+        tactic="Initial Access",
+        technique_ids=("T1190", "T1059"),
+        pattern=re.compile(
+            r"((mt-data-api\.cgi|mt-xmlrpc\.cgi|movable.?type).{0,180}(/v\d+/|cmd=|;wget|;curl|discrepancy|200)|catdv.{0,180}(/api/|/catdv/|UNION\s+SELECT|auth.?bypass|unauthenticated))",
+            re.I,
+        ),
+        mitre_query="movable type catdv command injection sqli",
+        recommendation="Apply vendor patches per CISA KEV (BOD 26-04 due Dec 26, 2026), disable unused Movable Type Data API/XML-RPC endpoints, and restrict CatDV Server access.",
     ),
 ]
 

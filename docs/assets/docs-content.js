@@ -108,7 +108,7 @@
 </div>`;
 
   window.ENIXERA_DOCS = {
-    version: "0.5.3",
+    version: "0.5.4",
     sections: [
       {
         key: "getting-started",
@@ -370,10 +370,10 @@ enixera-sec-bot --json rules coverage --profile container-k8s`
           {
             route: "/learn/0.3/tutorial/host-and-logs",
             title: "2. Host & Log Hunting",
-            summary: "Run read-only posture audits, hunt logs with 40 MITRE & CVE signatures, and review the NemesIIS Autohunt, Dec 2026 KEV & Java/PHP advisories.",
+            summary: "Run read-only posture audits, hunt logs with 43 MITRE & CVE signatures, and review the NemesIIS Autohunt, Dec 2026 KEV, Node.js 26 & Java/PHP advisories.",
             html: `
               <h1>2. Host Audits &amp; Log Threat Hunting</h1>
-              <p class="lead">Inspect live or offline server posture and scan authentication, IIS/Nginx/Tomcat/PHP/Java web, Node.js, PostgreSQL, Redis, Kubernetes, OpenPanel, Oracle XDB, FortiWeb, and enterprise logs for 40 high-signal MITRE ATT&amp;CK &amp; CVE attack patterns.</p>
+              <p class="lead">Inspect live or offline server posture and scan authentication, IIS/Nginx/Tomcat/PHP/Java/Node.js 26 web, ServiceNow, PostgreSQL, Redis, Kubernetes, OpenPanel, Oracle XDB, FortiWeb, and enterprise logs for 43 high-signal MITRE ATT&amp;CK &amp; CVE attack patterns.</p>
 
               <h2>Local Read-Only Posture Audit</h2>
               <p>Checks listening sockets, risky public port exposures (e.g. Redis <code>6379</code>, Docker <code>2375</code>, MongoDB <code>27017</code>, SMB <code>445</code>), Windows IIS / .NET Framework patch posture (<strong>NemesIIS CVE-2026-142748</strong> &amp; <strong>IIS2Bleed CVE-2026-145705</strong>), and optional config directories (<code>sshd_config</code>, Nginx, <code>docker-compose.yml</code>, and <code>package.json</code> for <strong>React2Shell CVE-2025-55182</strong>):</p>
@@ -385,7 +385,7 @@ enixera-sec-bot --json rules coverage --profile container-k8s`
   --save-db`
               )}
 
-              <h2>40-Signature Log &amp; CVE Threat Hunter</h2>
+              <h2>43-Signature Log &amp; CVE Threat Hunter</h2>
               <p>Detect SSH brute force, root logins, <code>/dev/tcp</code> reverse shells, <code>curl | sh</code> droppers, encoded PowerShell, SQLi, path traversal, webshells, crypto miners, plus targeted server CVE hunting:</p>
               <ul>
                 <li><strong>Windows IIS / ASP.NET:</strong> <strong>NemesIIS (<code>CVE-2026-142748</code>)</strong> malformed ASP.NET URIs &amp; <code>w3wp.exe</code> compiler/shell spawns; <strong>IIS2Bleed (<code>CVE-2026-145705</code>)</strong> 8.3 shortname/Range probes.</li>

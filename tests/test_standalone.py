@@ -26,6 +26,7 @@ from enixera_sec_bot.core.host_audit import (
     evaluate_k8s_version_cve,
     evaluate_nemesiis_posture,
     evaluate_nginx_version_cve,
+    evaluate_nodejs_version_cve,
     evaluate_openpanel_version_cve,
     evaluate_openssh_version_cve,
     evaluate_oracle_db_version_cve,
@@ -542,7 +543,7 @@ def test_dec22_kev_enterprise_cves(tmp_path: Path) -> None:
         },
         server_profile="web-api",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.3"
+    assert snap["agent"] == "enixera-sec-bot/0.5.4"
     snap_ids = {f["id"] for f in snap["all_findings"]}
     assert {
         "SG-CVE-2026-156530-OPENPANEL",
@@ -597,8 +598,36 @@ def test_java_and_php_2026_cves(tmp_path: Path) -> None:
         },
         server_profile="web-api",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.3"
+    assert snap["agent"] == "enixera-sec-bot/0.5.4"
     snap_ids = {f["id"] for f in snap["all_findings"]}
     assert {"SG-CVE-2026-151113-PHP", "SG-CVE-2026-114938-JAVA4SHELL"}.issubset(snap_ids)
+
+
+def test_dec24_kev_nodejs26_servicenow_cves(tmp_path: Path) -> None:
+    assert evaluate_nodejs_version_cve("v26.15.0", "api-01")
+    assert evaluate_nodejs_version_cve("v26.15.1", "api-01") == []
+    assert evaluate_nodejs_version_cve("v22.14.0", "api-02") == []
+
+    dec24_log = tmp_path / "dec24_kev.log"
+    dec24_log.write_text(
+        "node[512]: v8::internal JsonParser use-after-free SIGSEGV\n"
+        "servicenow: GlideEvaluator unsafe reflection sandbox escape CVE-2026-138442\n"
+        "GET /mt-data-api.cgi/v6/sites/1/entries 200\n",
+        encoding="utf-8",
+    )
+    hunt = scan_log_paths([str(dec24_log)], enrich_catalog=False)
+    sig_ids = {f["id"] for f in hunt["findings"]}
+    assert {
+        "SG-NODEJS-V8-JSON-UAF",
+        "SG-SERVICENOW-AI-SANDBOX",
+        "SG-MOVABLETYPE-CATDV-KEV",
+    }.issubset(sig_ids)
+
+    snap = analyze_snapshot(
+        {"hostname": "node-edge-24", "os": "Linux", "node_version": "v26.14.2"},
+        server_profile="web-api",
+    )
+    assert snap["agent"] == "enixera-sec-bot/0.5.4"
+    assert "SG-CVE-2026-143945-NODEJS" in {f["id"] for f in snap["all_findings"]}
 
 
