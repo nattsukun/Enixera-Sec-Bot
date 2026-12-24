@@ -36,9 +36,11 @@ from enixera_sec_bot.core.host_audit import (
     evaluate_openssh_version_cve,
     evaluate_oracle_db_version_cve,
     evaluate_package_json_cves,
+    evaluate_papercut_version_cve,
     evaluate_php_version_cve,
     evaluate_postgres_version_cve,
     evaluate_redis_version_cve,
+    evaluate_windows_smb_cve_2026_126983,
 )
 from enixera_sec_bot.core.log_hunter import scan_log_paths
 from enixera_sec_bot.core.rules_db import coverage_matrix
@@ -362,6 +364,10 @@ def analyze_snapshot(
                 host_label=hostname,
             )
         )
+    if isinstance(data.get("smb_config"), dict):
+        findings.extend(evaluate_windows_smb_cve_2026_126983(data["smb_config"], host_label=hostname))
+    if data.get("papercut_version"):
+        findings.extend(evaluate_papercut_version_cve(str(data["papercut_version"]), host_label=hostname))
     if isinstance(data.get("package_json"), dict):
         findings.extend(evaluate_package_json_cves(data["package_json"], source_label=f"{hostname}:package.json"))
 
@@ -407,7 +413,7 @@ def analyze_snapshot(
 
     result: dict[str, Any] = {
         "ok": True,
-        "agent": "enixera-sec-bot/0.5.5",
+        "agent": "enixera-sec-bot/0.5.6",
         "analysis_mode": "remote-snapshot-readonly",
         "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "server_profile": prof,

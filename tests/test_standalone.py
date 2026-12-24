@@ -31,9 +31,11 @@ from enixera_sec_bot.core.host_audit import (
     evaluate_openpanel_version_cve,
     evaluate_openssh_version_cve,
     evaluate_oracle_db_version_cve,
+    evaluate_papercut_version_cve,
     evaluate_php_version_cve,
     evaluate_postgres_version_cve,
     evaluate_redis_version_cve,
+    evaluate_windows_smb_cve_2026_126983,
 )
 from enixera_sec_bot.core.log_hunter import scan_log_paths
 from enixera_sec_bot.core.log_watcher import RealTimeLogWatcher
@@ -544,7 +546,7 @@ def test_dec22_kev_enterprise_cves(tmp_path: Path) -> None:
         },
         server_profile="web-api",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.5"
+    assert snap["agent"] == "enixera-sec-bot/0.5.6"
     snap_ids = {f["id"] for f in snap["all_findings"]}
     assert {
         "SG-CVE-2026-156530-OPENPANEL",
@@ -599,7 +601,7 @@ def test_java_and_php_2026_cves(tmp_path: Path) -> None:
         },
         server_profile="web-api",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.5"
+    assert snap["agent"] == "enixera-sec-bot/0.5.6"
     snap_ids = {f["id"] for f in snap["all_findings"]}
     assert {"SG-CVE-2026-151113-PHP", "SG-CVE-2026-114938-JAVA4SHELL"}.issubset(snap_ids)
 
@@ -628,7 +630,7 @@ def test_dec24_kev_nodejs26_servicenow_cves(tmp_path: Path) -> None:
         {"hostname": "node-edge-24", "os": "Linux", "node_version": "v26.14.2"},
         server_profile="web-api",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.5"
+    assert snap["agent"] == "enixera-sec-bot/0.5.6"
     assert "SG-CVE-2026-143945-NODEJS" in {f["id"] for f in snap["all_findings"]}
 
 
@@ -652,7 +654,58 @@ def test_mongodb_ops_manager_cve_2026_155101(tmp_path: Path) -> None:
         {"hostname": "mms-ctrl-01", "os": "Linux", "ops_manager_version": "8.0.27"},
         server_profile="web-api",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.5"
+    assert snap["agent"] == "enixera-sec-bot/0.5.6"
     assert "SG-CVE-2026-155101-OPS-MANAGER" in {f["id"] for f in snap["all_findings"]}
+
+
+def test_dec24_smb_exchange_papercut_trellix_nfs_0days(tmp_path: Path) -> None:
+    # 1. Windows SMB 3.1.1 CVE-2026-126983 posture
+    smb_vuln = evaluate_windows_smb_cve_2026_126983(
+        {"encrypt_data": False, "enable_multichannel": True, "signing_algorithms": ["AES-GMAC", "AES-CMAC"], "smb_direct_rdma": True},
+        host_label="win-fs-01",
+    )
+    assert smb_vuln and "0x27" in smb_vuln[0]["title"]
+    assert evaluate_windows_smb_cve_2026_126983({"encrypt_data": True, "enable_multichannel": True}) == []
+    assert evaluate_windows_smb_cve_2026_126983({"encrypt_data": False, "enable_multichannel": False}) == []
+    assert evaluate_windows_smb_cve_2026_126983({"encrypt_data": False, "signing_algorithms": ["AES-CMAC"]}) == []
+
+    # 2. PaperCut NG/MF versions
+    assert evaluate_papercut_version_cve("26.0.7", "print-01")
+    assert evaluate_papercut_version_cve("26.0.8", "print-01") == []
+    assert evaluate_papercut_version_cve("25.0.14", "print-02")
+    assert evaluate_papercut_version_cve("25.0.15", "print-02") == []
+
+    # 3. All 5 new log signatures
+    z_log = tmp_path / "dec24_0days.log"
+    z_log.write_text(
+        "smbserver: AES-GMAC signing mismatch detected CVE-2026-126983\n"
+        "GET /owa/auth.owa?x=<script>alert(1)</script> CVE-2026-145693\n"
+        "papercut: GET /app?service=page/SetupCompleted auth_bypass\n"
+        "trellix: POST /hx/api/v3/upload unauthenticated file_upload\n"
+        "kernel: nfsd KASAN slab-out-of-bounds heap overflow CVE-2026-99362\n",
+        encoding="utf-8",
+    )
+    hunt = scan_log_paths([str(z_log)], enrich_catalog=False)
+    sig_ids = {f["id"] for f in hunt["findings"]}
+    assert {
+        "SG-SMB-AESGMAC-NONCE-REUSE",
+        "SG-EXCHANGE-OWA-XSS-0DAY",
+        "SG-PAPERCUT-AI-CHAIN-0DAY",
+        "SG-TRELLIX-HX-RCE-0DAY",
+        "SG-LINUX-NFS-BARRACUDA-0DAY",
+    }.issubset(sig_ids)
+
+    # 4. Snapshot analyzer integration
+    snap = analyze_snapshot(
+        {
+            "hostname": "win-print-01",
+            "os": "Windows",
+            "smb_config": {"encrypt_data": False, "enable_multichannel": True},
+            "papercut_version": "26.0.6",
+        },
+        server_profile="windows-server",
+    )
+    assert snap["agent"] == "enixera-sec-bot/0.5.6"
+    assert {"SG-CVE-2026-126983-SMB", "SG-CVE-2026-PAPERCUT-NGMF"}.issubset({f["id"] for f in snap["all_findings"]})
 
 

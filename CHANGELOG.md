@@ -1,5 +1,12 @@
 # Changelog (`Enixera-Sec-Bot`)
 
+## v0.5.6 — 2026-12-24
+- **Windows SMB 3.1.1 Unpatched Zero-Day & Dec 24 Breaking Radar (49 Log Signatures total):**
+  - **Windows SMB 3.1.1 (`CVE-2026-126983` / `ADV260003`):** Added `evaluate_windows_smb_cve_2026_126983()` checking `encrypt_data`, `enable_multichannel`, `signing_algorithms` (AES-GMAC), and RDMA (`0x27` BSOD guardrail) + `SG-SMB-AESGMAC-NONCE-REUSE`.
+  - **PaperCut NG/MF Dec 2026 AI-Assisted Zero-Day:** Added `evaluate_papercut_version_cve()` (`< 25.0.15 / < 26.0.8`) + `SG-PAPERCUT-AI-CHAIN-0DAY`.
+  - **Additional Zero-Day Log Signatures:** Added `SG-EXCHANGE-OWA-XSS-0DAY` (`CVE-2026-145693`), `SG-TRELLIX-HX-RCE-0DAY` (CVSS 10.0), and `SG-LINUX-NFS-BARRACUDA-0DAY` (Linux Kernel NFS `CVE-2026-99362` & Barracuda ESG `CVE-2026-151754`).
+  - Wired `smb_config` and `papercut_version` into `snapshot_analyzer.py`.
+
 ## v0.5.5 — 2026-12-24
 - **MongoDB Ops Manager (`CVE-2026-155101`, CVSS 9.8) Detection (44 Log Signatures total):**
   - Added `evaluate_mongodb_ops_manager_cve()` checking vulnerable Ops Manager `8.0.0–8.0.28` (`< 8.0.29`) & `9.0.0–9.0.2` (`< 9.0.3`), verifying `mms.user.invitationOnly=true` mitigation posture (noting MongoDB Server & Atlas are not affected).

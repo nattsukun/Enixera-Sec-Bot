@@ -755,6 +755,69 @@ def evaluate_mongodb_ops_manager_cve(
     return findings
 
 
+def evaluate_windows_smb_cve_2026_126983(
+    smb_config: dict[str, Any],
+    host_label: str = "localhost",
+) -> list[dict[str, Any]]:
+    """Evaluate Windows 11 / Windows Server SMB 3.1.1 posture for CVE-2026-126983 (ADV260003 AES-GMAC nonce reuse)."""
+    findings: list[dict[str, Any]] = []
+    if not isinstance(smb_config, dict) or not smb_config:
+        return findings
+    if smb_config.get("encrypt_data") is True:
+        return findings
+    if smb_config.get("enable_multichannel") is False:
+        return findings
+    algos = smb_config.get("signing_algorithms")
+    if algos is not None:
+        algo_str = " ".join(algos) if isinstance(algos, list) else str(algos)
+        if "gmac" not in algo_str.lower():
+            return findings
+    rdma_note = " (RDMA active: ONLY enforce SMB Encryption; do NOT remove AES-GMAC or disable Multichannel due to BSOD 0x27)" if smb_config.get("smb_direct_rdma") else ""
+    findings.append(
+        {
+            "id": "SG-CVE-2026-126983-SMB",
+            "category": "cve_exposure",
+            "severity": "high",
+            "title": f"Windows SMB 3.1.1 (CVE-2026-126983 / ADV260003) AES-GMAC signing nonce-reuse exposure{rdma_note}",
+            "evidence": f"{host_label}: encrypt_data={smb_config.get('encrypt_data')}, multichannel={smb_config.get('enable_multichannel', True)}",
+            "technique_ids": ["T1557", "T1021.002"],
+            "recommendation": "Enforce SMB Encryption (Set-SmbServerConfiguration -EncryptData $true) as the safest interim mitigation until Microsoft releases a patch (mandatory on SMB Direct/RDMA to avoid Bug Check 0x27), and restrict TCP 445 to trusted segments.",
+        }
+    )
+    return findings
+
+
+def evaluate_papercut_version_cve(
+    papercut_version: str,
+    host_label: str = "localhost",
+) -> list[dict[str, Any]]:
+    """Evaluate PaperCut NG/MF version for Dec 2026 AI-assisted zero-day (< 25.0.15 / < 26.0.8)."""
+    findings: list[dict[str, Any]] = []
+    if not papercut_version:
+        return findings
+    m = re.search(r"v?(\d+)\.(\d+)\.(\d+)", papercut_version)
+    if not m:
+        return findings
+    ver = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    safe_map = {
+        (25, 0): (25, 0, 15),
+        (26, 0): (26, 0, 8),
+    }
+    if _is_below_branch_minima(ver, safe_map, (25, 0)):
+        findings.append(
+            {
+                "id": "SG-CVE-2026-PAPERCUT-NGMF",
+                "category": "cve_exposure",
+                "severity": "critical",
+                "title": f"PaperCut NG/MF Dec 2026 AI-assisted zero-day exposure: v{ver[0]}.{ver[1]}.{ver[2]}",
+                "evidence": f"{host_label}: {papercut_version.strip()[:120]}",
+                "technique_ids": ["T1190", "T1059"],
+                "recommendation": "Upgrade PaperCut NG/MF immediately to >= 26.0.8 or >= 25.0.15, isolate the management web interface off the public internet, and audit print scripts/admin logs.",
+            }
+        )
+    return findings
+
+
 def _collect_local_windows_iis_telemetry() -> dict[str, Any]:
     """Read-only check for IIS (W3SVC), .NET Framework release keys, hotfixes, pending reboot, and w3wp children."""
     # Fast-path via winreg so hosts without IIS avoid spawning powershell.exe (~3s cold start)

@@ -545,6 +545,71 @@ SERVER_SIGNATURES: list[DetectionSignature] = [
         mitre_query="mongodb ops manager password reset unicode takeover",
         recommendation="Upgrade MongoDB Ops Manager to >= 8.0.29 or >= 9.0.3, set mms.user.invitationOnly=true, restrict console off public internet, and audit local accounts & reset logs.",
     ),
+    DetectionSignature(
+        sig_id="SG-SMB-AESGMAC-NONCE-REUSE",
+        title="Windows SMB 3.1.1 (CVE-2026-126983 / ADV260003): AES-GMAC Signing Spoofing / Multichannel Anomaly",
+        severity="high",
+        tactic="Credential Access",
+        technique_ids=("T1557", "T1021.002"),
+        pattern=re.compile(
+            r"((smbserver|smbclient|mrxsmb|srv2).{0,200}(AES-GMAC|nonce.?reuse|signing.*mismatch|multichannel.*forged|CVE-2026-126983|BugCheck.*0x27))",
+            re.I,
+        ),
+        mitre_query="windows smb signing spoofing multichannel mitm",
+        recommendation="Enforce SMB Encryption (Set-SmbServerConfiguration -EncryptData $true) until Microsoft releases the CVE-2026-126983 patch; never disable AES-GMAC on SMB Direct/RDMA.",
+    ),
+    DetectionSignature(
+        sig_id="SG-EXCHANGE-OWA-XSS-0DAY",
+        title="Microsoft Exchange OWA Zero-Day (CVE-2026-145693): Spoofing / XSS Script Injection Probe",
+        severity="high",
+        tactic="Initial Access",
+        technique_ids=("T1190", "T1059.007"),
+        pattern=re.compile(
+            r"((/owa/|exchange.?owa).{0,200}(<script|onerror=|onload=|javascript:|CVE-2026-145693))",
+            re.I,
+        ),
+        mitre_query="exchange owa xss spoofing zero day",
+        recommendation="Apply Microsoft emergency Exchange OWA mitigation script for CVE-2026-145693 immediately and inspect OWA/IIS logs for session theft.",
+    ),
+    DetectionSignature(
+        sig_id="SG-PAPERCUT-AI-CHAIN-0DAY",
+        title="PaperCut NG/MF Dec 2026 AI-Assisted Zero-Day: Auth Bypass / Print-Script RCE Probe",
+        severity="critical",
+        tactic="Initial Access",
+        technique_ids=("T1190", "T1059"),
+        pattern=re.compile(
+            r"((papercut|pc-app).{0,200}(SetupCompleted|print-script|ext-device|print\.script\.sandboxed|auth.?bypass))",
+            re.I,
+        ),
+        mitre_query="papercut ng mf setupcompleted print script rce",
+        recommendation="Upgrade PaperCut NG/MF to >= 26.0.8 or >= 25.0.15 immediately, block internet access to port 9191/9192, and audit print scripts.",
+    ),
+    DetectionSignature(
+        sig_id="SG-TRELLIX-HX-RCE-0DAY",
+        title="Trellix HX Appliance Zero-Day (CVSS 10.0): Unauthenticated Command Execution / File Upload",
+        severity="critical",
+        tactic="Initial Access",
+        technique_ids=("T1190", "T1059", "T1105"),
+        pattern=re.compile(
+            r"((trellix|hx-appliance|/hx/api/).{0,200}(unauthenticated|file.?upload|cmd=|;curl|;wget|webshell|command.?exec))",
+            re.I,
+        ),
+        mitre_query="trellix hx appliance unauthenticated rce",
+        recommendation="Apply Trellix HX emergency security updates immediately, isolate management interfaces off public internet, and hunt for unauthorized uploads/accounts.",
+    ),
+    DetectionSignature(
+        sig_id="SG-LINUX-NFS-BARRACUDA-0DAY",
+        title="Linux Kernel NFS Heap Overflow (CVE-2026-99362) & Barracuda ESG (CVE-2026-151754) Exploitation",
+        severity="critical",
+        tactic="Execution",
+        technique_ids=("T1190", "T1068"),
+        pattern=re.compile(
+            r"((nfsd|kernel:.*nfs).{0,180}(KASAN|slab-out-of-bounds|heap.*overflow|SIGSEGV|CVE-2026-99362)|barracuda.{0,180}(esg|email.?security|CVE-2026-151754|attachment.?rce|command.?inject))",
+            re.I,
+        ),
+        mitre_query="linux nfsd heap overflow barracuda esg rce",
+        recommendation="Apply latest Linux LTS kernel update (CVE-2026-99362), restrict NFSv3/v4 to isolated VLANs, and apply Barracuda ESG emergency patches (CVE-2026-151754).",
+    ),
 ]
 
 IP_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
