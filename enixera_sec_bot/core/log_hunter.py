@@ -532,6 +532,19 @@ SERVER_SIGNATURES: list[DetectionSignature] = [
         mitre_query="movable type catdv command injection sqli",
         recommendation="Apply vendor patches per CISA KEV (BOD 26-04 due Dec 26, 2026), disable unused Movable Type Data API/XML-RPC endpoints, and restrict CatDV Server access.",
     ),
+    DetectionSignature(
+        sig_id="SG-MONGODB-OPSMGR-RESET-ABUSE",
+        title="MongoDB Ops Manager (CVE-2026-155101, CVSS 9.8): Unicode Case-Fold Password Reset / Admin Takeover",
+        severity="critical",
+        tactic="Initial Access",
+        technique_ids=("T1190", "T1078"),
+        pattern=re.compile(
+            r"((ops.?manager|mms|user/password/reset|forgotPassword).{0,200}([\u0131\u017f\u212a]|%c4%b1|%c5%bf|CVE-2026-155101|case.?fold|global.?owner.{0,80}reset))",
+            re.I,
+        ),
+        mitre_query="mongodb ops manager password reset unicode takeover",
+        recommendation="Upgrade MongoDB Ops Manager to >= 8.0.29 or >= 9.0.3, set mms.user.invitationOnly=true, restrict console off public internet, and audit local accounts & reset logs.",
+    ),
 ]
 
 IP_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")

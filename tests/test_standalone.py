@@ -24,6 +24,7 @@ from enixera_sec_bot.core.host_audit import (
     evaluate_fortiweb_version_cve,
     evaluate_java_jvm_cve,
     evaluate_k8s_version_cve,
+    evaluate_mongodb_ops_manager_cve,
     evaluate_nemesiis_posture,
     evaluate_nginx_version_cve,
     evaluate_nodejs_version_cve,
@@ -543,7 +544,7 @@ def test_dec22_kev_enterprise_cves(tmp_path: Path) -> None:
         },
         server_profile="web-api",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.4"
+    assert snap["agent"] == "enixera-sec-bot/0.5.5"
     snap_ids = {f["id"] for f in snap["all_findings"]}
     assert {
         "SG-CVE-2026-156530-OPENPANEL",
@@ -598,7 +599,7 @@ def test_java_and_php_2026_cves(tmp_path: Path) -> None:
         },
         server_profile="web-api",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.4"
+    assert snap["agent"] == "enixera-sec-bot/0.5.5"
     snap_ids = {f["id"] for f in snap["all_findings"]}
     assert {"SG-CVE-2026-151113-PHP", "SG-CVE-2026-114938-JAVA4SHELL"}.issubset(snap_ids)
 
@@ -627,7 +628,31 @@ def test_dec24_kev_nodejs26_servicenow_cves(tmp_path: Path) -> None:
         {"hostname": "node-edge-24", "os": "Linux", "node_version": "v26.14.2"},
         server_profile="web-api",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.4"
+    assert snap["agent"] == "enixera-sec-bot/0.5.5"
     assert "SG-CVE-2026-143945-NODEJS" in {f["id"] for f in snap["all_findings"]}
+
+
+def test_mongodb_ops_manager_cve_2026_155101(tmp_path: Path) -> None:
+    vuln_open = evaluate_mongodb_ops_manager_cve("9.0.2", "", "opsmgr-01")
+    assert vuln_open and vuln_open[0]["severity"] == "critical"
+    vuln_mit = evaluate_mongodb_ops_manager_cve("8.0.28", "mms.user.invitationOnly=true\n", "opsmgr-02")
+    assert vuln_mit and vuln_mit[0]["severity"] == "high"
+    assert evaluate_mongodb_ops_manager_cve("9.0.3", "", "opsmgr-01") == []
+    assert evaluate_mongodb_ops_manager_cve("8.0.29", "", "opsmgr-02") == []
+
+    om_log = tmp_path / "opsmgr.log"
+    om_log.write_text(
+        "ops-manager: POST /user/password/reset username=adm\u0131n@corp.example\n",
+        encoding="utf-8",
+    )
+    hunt = scan_log_paths([str(om_log)], enrich_catalog=False)
+    assert "SG-MONGODB-OPSMGR-RESET-ABUSE" in {f["id"] for f in hunt["findings"]}
+
+    snap = analyze_snapshot(
+        {"hostname": "mms-ctrl-01", "os": "Linux", "ops_manager_version": "8.0.27"},
+        server_profile="web-api",
+    )
+    assert snap["agent"] == "enixera-sec-bot/0.5.5"
+    assert "SG-CVE-2026-155101-OPS-MANAGER" in {f["id"] for f in snap["all_findings"]}
 
 

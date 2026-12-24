@@ -1,5 +1,10 @@
 # Changelog (`Enixera-Sec-Bot`)
 
+## v0.5.5 — 2026-12-24
+- **MongoDB Ops Manager (`CVE-2026-155101`, CVSS 9.8) Detection (44 Log Signatures total):**
+  - Added `evaluate_mongodb_ops_manager_cve()` checking vulnerable Ops Manager `8.0.0–8.0.28` (`< 8.0.29`) & `9.0.0–9.0.2` (`< 9.0.3`), verifying `mms.user.invitationOnly=true` mitigation posture (noting MongoDB Server & Atlas are not affected).
+  - Added `SG-MONGODB-OPSMGR-RESET-ABUSE` detecting Unicode case-fold twin characters (`ı`/`ſ`/`K`, `%c4%b1`, `%c5%bf`) in password reset logs + wired `ops_manager_version` & `ops_manager_conf` into `snapshot_analyzer.py`.
+
 ## v0.5.4 — 2026-12-24
 - **Dec 22–24 CISA KEV, Node.js 26 & ServiceNow AI Critical CVE Suite (43 Log Signatures total):**
   - **Node.js 26 (`CVE-2026-143945`, CVSS 9.8):** Added `evaluate_nodejs_version_cve()` (`26.x < 26.15.1` V8 `JSON.parse()` Use-After-Free) + `SG-NODEJS-V8-JSON-UAF` log signature & `snapshot_analyzer.py` hook (`node_version`).

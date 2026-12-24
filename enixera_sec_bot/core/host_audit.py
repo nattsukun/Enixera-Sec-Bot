@@ -720,6 +720,41 @@ def evaluate_nodejs_version_cve(
     return findings
 
 
+def evaluate_mongodb_ops_manager_cve(
+    ops_manager_version: str,
+    ops_manager_conf: str = "",
+    host_label: str = "localhost",
+) -> list[dict[str, Any]]:
+    """Evaluate MongoDB Ops Manager for CVE-2026-155101 (CVSS 9.8 Unicode password-reset admin takeover)."""
+    findings: list[dict[str, Any]] = []
+    if not ops_manager_version:
+        return findings
+    m = re.search(r"v?(\d+)\.(\d+)\.(\d+)", ops_manager_version)
+    if not m:
+        return findings
+    ver = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    safe_map = {
+        (8, 0): (8, 0, 29),
+        (9, 0): (9, 0, 3),
+    }
+    if _is_below_branch_minima(ver, safe_map, (8, 0)):
+        invite_only = bool(re.search(r"^\s*mms\.user\.invitationOnly\s*=\s*true\b", ops_manager_conf or "", re.I | re.M))
+        sev = "high" if invite_only else "critical"
+        note = " [invitationOnly=true mitigated]" if invite_only else " [self-registration open/unverified]"
+        findings.append(
+            {
+                "id": "SG-CVE-2026-155101-OPS-MANAGER",
+                "category": "cve_exposure",
+                "severity": sev,
+                "title": f"MongoDB Ops Manager (CVE-2026-155101) Unicode password-reset takeover: v{ver[0]}.{ver[1]}.{ver[2]}{note}",
+                "evidence": f"{host_label}: {ops_manager_version.strip()[:120]}",
+                "technique_ids": ["T1190", "T1078"],
+                "recommendation": "Upgrade MongoDB Ops Manager to >= 8.0.29 or >= 9.0.3 immediately (MongoDB Server & Atlas are not affected); interim: set mms.user.invitationOnly=true, restrict console off public internet, and audit local users/reset logs.",
+            }
+        )
+    return findings
+
+
 def _collect_local_windows_iis_telemetry() -> dict[str, Any]:
     """Read-only check for IIS (W3SVC), .NET Framework release keys, hotfixes, pending reboot, and w3wp children."""
     # Fast-path via winreg so hosts without IIS avoid spawning powershell.exe (~3s cold start)

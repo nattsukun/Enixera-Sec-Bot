@@ -419,7 +419,7 @@ class EnvVault:
             "values": values,
             "_postman_variable_scope": "environment",
             "_postman_exported_at": _utc_now(),
-            "_postman_exported_using": "enixera-sec-bot/0.5.4",
+            "_postman_exported_using": "enixera-sec-bot/0.5.5",
         }
 
     def import_postman_environment(
