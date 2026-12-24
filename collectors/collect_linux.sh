@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Enixera-Sec-Bot Read-Only Linux VPS / Docker / Nginx Posture & Log Collector (v0.2.0)
+# Enixera-Sec-Bot Read-Only Linux VPS / Docker / Nginx Posture & Log Collector (v0.5.6)
 # SAFE: Zero system mutations — collects diagnostic JSON snapshot for offline
 #       analysis via `enixera-sec-bot audit snapshot <file.json>`.
 # Usage:
@@ -75,6 +75,12 @@ snap = {
     "redis_version": run(["redis-server", "--version"]).strip(),
     "postgres_version": run(["psql", "--version"]).strip(),
     "kube_version": (run(["kubelet", "--version"]) or run(["kubectl", "version", "--client"])).strip(),
+    "node_version": run(["node", "-v"]).strip(),
+    "java_version": run(["java", "-version"], merge_err=True).strip()[:300],
+    "cpu_flags": next((line for line in read_safe("/proc/cpuinfo", 16000).splitlines() if line.lower().startswith("flags")), "")[:500],
+    "php_version": run(["php", "-v"]).strip()[:200],
+    "php_ini": "\n".join(line for line in run(["php", "-i"]).splitlines() if "opcache.jit" in line.lower())[:500],
+    "apache_modules": (run(["apache2ctl", "-M"], merge_err=True) or run(["httpd", "-M"], merge_err=True))[:4000],
     "docker_containers": docker_inspect,
     "nginx_config": nginx_cfg[:60000],
     "cron_contents": "\n".join(cron_blobs)[:40000],

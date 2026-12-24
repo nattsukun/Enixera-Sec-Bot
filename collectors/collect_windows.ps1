@@ -1,5 +1,5 @@
 ﻿# ==============================================================================
-# Enixera-Sec-Bot Read-Only Windows Server Posture & Log Collector (v0.3.1)
+# Enixera-Sec-Bot Read-Only Windows Server Posture & Log Collector (v0.5.6)
 # SAFE: Zero system mutations — writes JSON snapshot for offline analysis via
 #       `enixera-sec-bot audit snapshot <file.json>`.
 # Usage:
@@ -60,6 +60,19 @@ $iisPosture = [ordered]@{
     defender_exclusions = $defExcl
 }
 
+$smbSrv = Get-SmbServerConfiguration -ErrorAction SilentlyContinue
+$smbConfig = if ($smbSrv) {
+    [ordered]@{
+        encrypt_data        = [bool]$smbSrv.EncryptData
+        enable_multichannel = [bool]$smbSrv.EnableMultiChannel
+        signing_algorithms  = @($smbSrv.SigningAlgorithms)
+        smb_direct_rdma     = [bool](Get-NetAdapterRdma -ErrorAction SilentlyContinue | Where-Object { $_.Enabled })
+    }
+} else { @{} }
+$nodeVer = (& node -v 2>$null | Select-Object -First 1)
+$javaVer = ((& java -version 2>&1) -join " ")
+$phpVer = (& php -v 2>$null | Select-Object -First 1)
+
 $snap = [ordered]@{
     schema_version       = "enixera_sec_bot-snapshot/v1"
     collected_at_utc     = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
@@ -72,6 +85,10 @@ $snap = [ordered]@{
     scheduled_tasks      = $tasks
     recent_failed_logons = $failedLogons
     iis_posture          = $iisPosture
+    smb_config           = $smbConfig
+    node_version         = if ($nodeVer) { [string]$nodeVer } else { "" }
+    java_version         = if ($javaVer) { [string]$javaVer } else { "" }
+    php_version          = if ($phpVer) { [string]$phpVer } else { "" }
     recent_iis_log_tail  = $iisLogTail
 }
 
