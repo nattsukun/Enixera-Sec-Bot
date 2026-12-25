@@ -1,5 +1,12 @@
 # Changelog (`Enixera-Sec-Bot`)
 
+## v0.5.8 — 2026-12-25
+- **MCP Indirect Prompt-Injection Defense (`core/output_sanitizer.py`):**
+  - Strips ANSI escape codes, zero-width / bidi override Unicode characters, and non-printable control chars from untrusted log excerpts and MCP tool outputs.
+  - Neutralizes spoofed LLM role/delimiter tags (`<system>`, `[INST]`, `<<SYS>>`, `### System:`) into `[NEUTRALIZED_TAG:...]` and flags indirect prompt-injection heuristics (`ignore_instructions`, `role_override`, `secret_exfil`, `command_coercion`).
+  - Wraps every MCP `tools/call` payload with an explicit `_security_boundary` (`trust: "untrusted-data-only"`) envelope without breaking existing JSON schemas.
+  - Wired `sanitize_untrusted_text()` into `log_hunter.py` excerpts (`[:260]`).
+
 ## v0.5.7 — 2026-12-25
 - **Apple BoringSSL Glue Code (`CVE-2026-114015`, CVSS 8.1) Detection (50 Log Signatures milestone):**
   - Added `SG-APPLE-BORINGSSL-TLS-BYPASS` detecting `_boringssl_helper_copy_certificates_from_CRYPTO_BUFFERs`, skipped/invalid leaf cert parsing, and AirDrop TLS bypass indicators (note: affects Apple OS glue code, NOT upstream Google BoringSSL).

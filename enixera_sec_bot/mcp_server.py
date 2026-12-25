@@ -17,6 +17,7 @@ from .core.db_adapter import get_db_adapter
 from .core.env_vault import EnvVault
 from .core.host_audit import audit_local_host
 from .core.log_hunter import scan_log_paths
+from .core.output_sanitizer import wrap_mcp_output
 from .core.rea_bridge import triage_artifact
 from .core.rules_db import catalog_stats, coverage_matrix, search_rules
 from .core.snapshot_analyzer import analyze_snapshot
@@ -203,7 +204,7 @@ def handle_jsonrpc(req: dict[str, Any]) -> dict[str, Any] | None:
         tname = params.get("name", "")
         targs = params.get("arguments") or {}
         try:
-            payload = dispatch_tool(tname, targs)
+            payload = wrap_mcp_output(dispatch_tool(tname, targs), tool_name=tname)
             return {
                 "jsonrpc": "2.0",
                 "id": req_id,

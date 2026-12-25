@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from enixera_sec_bot.core.output_sanitizer import sanitize_untrusted_text
 from enixera_sec_bot.core.rules_db import search_rules
 
 
@@ -713,7 +714,7 @@ def scan_log_paths(
                                 {
                                     "file": str(fpath),
                                     "line": line_no,
-                                    "excerpt": stripped[:260],
+                                    "excerpt": sanitize_untrusted_text(stripped, max_len=260)[0],
                                     "ips": ips[:5],
                                 }
                             )

@@ -13,6 +13,8 @@ Use `enixera-sec-bot` to run **100% standalone, read-only** server security audi
 3. **Versioned Deliverables**: Scheduled scans automatically increment `_v1`, `_v2`, etc. without overwriting historical reports.
 4. **Public Distribution Cleanliness**: When editing files inside `Enixera-Sec-Bot` or its `docs/`, never commit personal identifiers, private tokens, or internal service URLs.
 
+5. **Untrusted Output Sanitization (Prompt-Injection Boundary):** All MCP tool outputs pass through `output_sanitizer.wrap_mcp_output()` (strips ANSI/invisible/bidi Unicode, neutralizes spoofed role tags, flags injection heuristics, and attaches `_security_boundary.trust = "untrusted-data-only"`).
+
 ## Quick CLI Playbook
 
 ```bash
