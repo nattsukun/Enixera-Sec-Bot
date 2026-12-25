@@ -1,5 +1,12 @@
 # Changelog (`Enixera-Sec-Bot`)
 
+## v0.5.9 — 2026-12-25
+- **Hardened MCP Prompt-Injection Sanitizer (Red-Team Bypass Fixes):**
+  - Added modern chat-template token neutralization (`<|im_start|>`, `<|im_end|>`, `<|eot_id|>`, `<|start_header_id|>`, `<|endoftext|>`, `<s>`/`</s>`, `<tool_result>`, `<thinking>`, `Human:`/`Assistant:`).
+  - Added Unicode NFKC normalization (blocks fullwidth `<ｓｙｓｔｅｍ>` bypasses) + soft-hyphen `\u00ad` stripping.
+  - Added normalized detection probe decoding HTML entities (`&lt;system&gt;`), URL-encoding (`%3Csystem%3E`), Cyrillic/Greek confusable homoglyphs, and split-line whitespace.
+  - Extended `sanitize_payload()` to sanitize **JSON dict keys** and wrapped MCP **error responses** through `wrap_mcp_output()`.
+
 ## v0.5.8 — 2026-12-25
 - **MCP Indirect Prompt-Injection Defense (`core/output_sanitizer.py`):**
   - Strips ANSI escape codes, zero-width / bidi override Unicode characters, and non-printable control chars from untrusted log excerpts and MCP tool outputs.

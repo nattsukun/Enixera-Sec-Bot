@@ -214,11 +214,12 @@ def handle_jsonrpc(req: dict[str, Any]) -> dict[str, Any] | None:
                 },
             }
         except Exception as exc:
+            err_payload = wrap_mcp_output({"ok": False, "error": str(exc)}, tool_name=tname)
             return {
                 "jsonrpc": "2.0",
                 "id": req_id,
                 "result": {
-                    "content": [{"type": "text", "text": json.dumps({"ok": False, "error": str(exc)})}],
+                    "content": [{"type": "text", "text": json.dumps(err_payload, ensure_ascii=False)}],
                     "isError": True,
                 },
             }
