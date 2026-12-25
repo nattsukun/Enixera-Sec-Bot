@@ -546,7 +546,7 @@ def test_dec22_kev_enterprise_cves(tmp_path: Path) -> None:
         },
         server_profile="web-api",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.6"
+    assert snap["agent"] == "enixera-sec-bot/0.5.7"
     snap_ids = {f["id"] for f in snap["all_findings"]}
     assert {
         "SG-CVE-2026-156530-OPENPANEL",
@@ -601,7 +601,7 @@ def test_java_and_php_2026_cves(tmp_path: Path) -> None:
         },
         server_profile="web-api",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.6"
+    assert snap["agent"] == "enixera-sec-bot/0.5.7"
     snap_ids = {f["id"] for f in snap["all_findings"]}
     assert {"SG-CVE-2026-151113-PHP", "SG-CVE-2026-114938-JAVA4SHELL"}.issubset(snap_ids)
 
@@ -630,7 +630,7 @@ def test_dec24_kev_nodejs26_servicenow_cves(tmp_path: Path) -> None:
         {"hostname": "node-edge-24", "os": "Linux", "node_version": "v26.14.2"},
         server_profile="web-api",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.6"
+    assert snap["agent"] == "enixera-sec-bot/0.5.7"
     assert "SG-CVE-2026-143945-NODEJS" in {f["id"] for f in snap["all_findings"]}
 
 
@@ -654,7 +654,7 @@ def test_mongodb_ops_manager_cve_2026_155101(tmp_path: Path) -> None:
         {"hostname": "mms-ctrl-01", "os": "Linux", "ops_manager_version": "8.0.27"},
         server_profile="web-api",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.6"
+    assert snap["agent"] == "enixera-sec-bot/0.5.7"
     assert "SG-CVE-2026-155101-OPS-MANAGER" in {f["id"] for f in snap["all_findings"]}
 
 
@@ -705,7 +705,17 @@ def test_dec24_smb_exchange_papercut_trellix_nfs_0days(tmp_path: Path) -> None:
         },
         server_profile="windows-server",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.6"
+    assert snap["agent"] == "enixera-sec-bot/0.5.7"
     assert {"SG-CVE-2026-126983-SMB", "SG-CVE-2026-PAPERCUT-NGMF"}.issubset({f["id"] for f in snap["all_findings"]})
+
+
+def test_apple_boringssl_cve_2026_114015(tmp_path: Path) -> None:
+    tls_log = tmp_path / "apple_boringssl.log"
+    tls_log.write_text(
+        "securityd: _boringssl_helper_copy_certificates_from_CRYPTO_BUFFERs skipped invalid leaf cert\n",
+        encoding="utf-8",
+    )
+    hunt = scan_log_paths([str(tls_log)], enrich_catalog=False)
+    assert "SG-APPLE-BORINGSSL-TLS-BYPASS" in {f["id"] for f in hunt["findings"]}
 
 

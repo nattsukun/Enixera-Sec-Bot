@@ -610,6 +610,19 @@ SERVER_SIGNATURES: list[DetectionSignature] = [
         mitre_query="linux nfsd heap overflow barracuda esg rce",
         recommendation="Apply latest Linux LTS kernel update (CVE-2026-99362), restrict NFSv3/v4 to isolated VLANs, and apply Barracuda ESG emergency patches (CVE-2026-151754).",
     ),
+    DetectionSignature(
+        sig_id="SG-APPLE-BORINGSSL-TLS-BYPASS",
+        title="Apple BoringSSL Glue Code (CVE-2026-114015, CVSS 8.1): TLS Leaf Certificate Validation Bypass / MitM",
+        severity="high",
+        tactic="Credential Access",
+        technique_ids=("T1557", "T1040"),
+        pattern=re.compile(
+            r"((_boringssl_helper_copy_certificates_from_CRYPTO_BUFFERs|boringssl.{0,180}(certificate.{0,80}(skip|bypass|invalid|chain)|CVE-2026-114015)|airdrop.{0,140}(tls|cert).{0,100}(bypass|unverified)))",
+            re.I,
+        ),
+        mitre_query="apple boringssl tls certificate validation bypass mitm",
+        recommendation="Update Apple devices immediately (iOS/iPadOS >= 27.3.1 / 18.7.13, macOS Sequoia >= 15.8.5, corresponding watchOS/tvOS/visionOS patches). Note: upstream Google BoringSSL is NOT affected.",
+    ),
 ]
 
 IP_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")

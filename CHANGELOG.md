@@ -1,5 +1,9 @@
 # Changelog (`Enixera-Sec-Bot`)
 
+## v0.5.7 — 2026-12-25
+- **Apple BoringSSL Glue Code (`CVE-2026-114015`, CVSS 8.1) Detection (50 Log Signatures milestone):**
+  - Added `SG-APPLE-BORINGSSL-TLS-BYPASS` detecting `_boringssl_helper_copy_certificates_from_CRYPTO_BUFFERs`, skipped/invalid leaf cert parsing, and AirDrop TLS bypass indicators (note: affects Apple OS glue code, NOT upstream Google BoringSSL).
+
 ## v0.5.6 — 2026-12-24
 - **Windows SMB 3.1.1 Unpatched Zero-Day & Dec 24 Breaking Radar (49 Log Signatures total):**
   - **Windows SMB 3.1.1 (`CVE-2026-126983` / `ADV260003`):** Added `evaluate_windows_smb_cve_2026_126983()` checking `encrypt_data`, `enable_multichannel`, `signing_algorithms` (AES-GMAC), and RDMA (`0x27` BSOD guardrail) + `SG-SMB-AESGMAC-NONCE-REUSE`.
