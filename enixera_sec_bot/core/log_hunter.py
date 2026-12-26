@@ -624,6 +624,32 @@ SERVER_SIGNATURES: list[DetectionSignature] = [
         mitre_query="apple boringssl tls certificate validation bypass mitm",
         recommendation="Update Apple devices immediately (iOS/iPadOS >= 27.3.1 / 18.7.13, macOS Sequoia >= 15.8.5, corresponding watchOS/tvOS/visionOS patches). Note: upstream Google BoringSSL is NOT affected.",
     ),
+    DetectionSignature(
+        sig_id="SG-RSA-AUTHMGR-AXIS-RCE",
+        title="RSA Authentication Manager (CVE-2026-103052, CVSS 9.8): CT-KIP / Apache Axis Unauthenticated RCE",
+        severity="critical",
+        tactic="Initial Access",
+        technique_ids=("T1190", "T1059"),
+        pattern=re.compile(
+            r"((ctkip|ct-kip|axis/services|rsa.?auth.?mgr).{0,200}(CVE-2026-103052|deserial|soap|axis|rce|500|cmd=|;curl|;wget))",
+            re.I,
+        ),
+        mitre_query="rsa authentication manager apache axis rce",
+        recommendation="Apply RSA Authentication Manager security patch for CVE-2026-103052 (branches 8.7/8.8/8.9 and older), restrict CT-KIP service exposure off untrusted networks, and review Axis/SOAP logs.",
+    ),
+    DetectionSignature(
+        sig_id="SG-SAMBA-MEMLEAK-CVE",
+        title="Samba Server (CVE-2026-125632): Unauthenticated Server Memory Disclosure (up to 8 KiB/request)",
+        severity="high",
+        tactic="Credential Access",
+        technique_ids=("T1190", "T1003"),
+        pattern=re.compile(
+            r"((smbd|samba).{0,200}(CVE-2026-125632|out-of-bounds|uninitialized.?memory|mem.?leak|8192|abnormal.?length))",
+            re.I,
+        ),
+        mitre_query="samba memory disclosure unauthenticated",
+        recommendation="Upgrade Samba to latest vendor-patched release (affects versions since 3.4.0) and restrict SMB TCP 445 strictly to trusted internal VLANs.",
+    ),
 ]
 
 IP_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")

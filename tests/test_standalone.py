@@ -546,7 +546,7 @@ def test_dec22_kev_enterprise_cves(tmp_path: Path) -> None:
         },
         server_profile="web-api",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.9"
+    assert snap["agent"] == "enixera-sec-bot/0.5.10"
     snap_ids = {f["id"] for f in snap["all_findings"]}
     assert {
         "SG-CVE-2026-156530-OPENPANEL",
@@ -601,7 +601,7 @@ def test_java_and_php_2026_cves(tmp_path: Path) -> None:
         },
         server_profile="web-api",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.9"
+    assert snap["agent"] == "enixera-sec-bot/0.5.10"
     snap_ids = {f["id"] for f in snap["all_findings"]}
     assert {"SG-CVE-2026-151113-PHP", "SG-CVE-2026-114938-JAVA4SHELL"}.issubset(snap_ids)
 
@@ -630,7 +630,7 @@ def test_dec24_kev_nodejs26_servicenow_cves(tmp_path: Path) -> None:
         {"hostname": "node-edge-24", "os": "Linux", "node_version": "v26.14.2"},
         server_profile="web-api",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.9"
+    assert snap["agent"] == "enixera-sec-bot/0.5.10"
     assert "SG-CVE-2026-143945-NODEJS" in {f["id"] for f in snap["all_findings"]}
 
 
@@ -654,7 +654,7 @@ def test_mongodb_ops_manager_cve_2026_155101(tmp_path: Path) -> None:
         {"hostname": "mms-ctrl-01", "os": "Linux", "ops_manager_version": "8.0.27"},
         server_profile="web-api",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.9"
+    assert snap["agent"] == "enixera-sec-bot/0.5.10"
     assert "SG-CVE-2026-155101-OPS-MANAGER" in {f["id"] for f in snap["all_findings"]}
 
 
@@ -705,7 +705,7 @@ def test_dec24_smb_exchange_papercut_trellix_nfs_0days(tmp_path: Path) -> None:
         },
         server_profile="windows-server",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.9"
+    assert snap["agent"] == "enixera-sec-bot/0.5.10"
     assert {"SG-CVE-2026-126983-SMB", "SG-CVE-2026-PAPERCUT-NGMF"}.issubset({f["id"] for f in snap["all_findings"]})
 
 
@@ -791,5 +791,17 @@ def test_sanitizer_red_team_bypasses_v059() -> None:
     err_obj = json.loads(resp["result"]["content"][0]["text"])
     assert err_obj["_security_boundary"]["trust"] == "untrusted-data-only"
     assert "<system>" not in err_obj["error"]
+
+
+def test_dec26_rsa_authmgr_and_samba_cves(tmp_path: Path) -> None:
+    log_file = tmp_path / "dec26_cves.log"
+    log_file.write_text(
+        "ctkip: POST /axis/services/CTKIPService soap deserial error 500 CVE-2026-103052\n"
+        "smbd[221]: uninitialized memory leak abnormal length CVE-2026-125632\n",
+        encoding="utf-8",
+    )
+    hunt = scan_log_paths([str(log_file)], enrich_catalog=False)
+    sig_ids = {f["id"] for f in hunt["findings"]}
+    assert {"SG-RSA-AUTHMGR-AXIS-RCE", "SG-SAMBA-MEMLEAK-CVE"}.issubset(sig_ids)
 
 

@@ -297,7 +297,7 @@ def run_investigation(
     playbook = build_hardening_playbook(server_profile, all_findings, db_path=db_path)
 
     result: dict[str, Any] = {
-        "agent": "enixera-sec-bot/0.5.9",
+        "agent": "enixera-sec-bot/0.5.10",
         "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "server_profile": server_profile,
         "risk": risk,

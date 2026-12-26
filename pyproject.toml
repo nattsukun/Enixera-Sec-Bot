@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "enixera-sec-bot"
-version = "0.5.9"
+version = "0.5.10"
 description = "Standalone Defensive AI Server Security Agent — MITRE ATT&CK Detection Rules Engine, Postman-Style Encrypted SSH Env Vault, REA Artifact Triage, Real-Time SOC Console & Pluggable BYODB"
 readme = "README.md"
 license = { text = "Enixera Non-Commercial Defensive License (Personal & Internal Team Use Only)" }

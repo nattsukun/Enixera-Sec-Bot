@@ -1,5 +1,10 @@
 # Changelog (`Enixera-Sec-Bot`)
 
+## v0.5.10 — 2026-12-26
+- **RSA Authentication Manager & Samba Server CVE Suite (52 Log Signatures total):**
+  - **RSA Authentication Manager (`CVE-2026-103052`, CVSS 9.8):** Added `SG-RSA-AUTHMGR-AXIS-RCE` detecting CT-KIP / bundled Apache Axis unauthenticated RCE probes (`8.7/8.8/8.9` and older).
+  - **Samba Server (`CVE-2026-125632`):** Added `SG-SAMBA-MEMLEAK-CVE` detecting unauthenticated server memory disclosure (up to 8 KiB/request, affects versions since `3.4.0`).
+
 ## v0.5.9 — 2026-12-25
 - **Hardened MCP Prompt-Injection Sanitizer (Red-Team Bypass Fixes):**
   - Added modern chat-template token neutralization (`<|im_start|>`, `<|im_end|>`, `<|eot_id|>`, `<|start_header_id|>`, `<|endoftext|>`, `<s>`/`</s>`, `<tool_result>`, `<thinking>`, `Human:`/`Assistant:`).
