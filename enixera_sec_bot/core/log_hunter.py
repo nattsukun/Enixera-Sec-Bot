@@ -650,6 +650,19 @@ SERVER_SIGNATURES: list[DetectionSignature] = [
         mitre_query="samba memory disclosure unauthenticated",
         recommendation="Upgrade Samba to latest vendor-patched release (affects versions since 3.4.0) and restrict SMB TCP 445 strictly to trusted internal VLANs.",
     ),
+    DetectionSignature(
+        sig_id="SG-PROXMOX-CT-ESCAPE",
+        title="Proxmox VE (CVE-2026-157312): Container Console Escape to Host Root",
+        severity="high",
+        tactic="Privilege Escalation",
+        technique_ids=("T1611", "T1068"),
+        pattern=re.compile(
+            r"((pve|proxmox|pct|lxc-console|termproxy).{0,200}(CVE-2026-157312|console.*escape|host.*root|unauthorized.*enter|pct\s+enter))",
+            re.I,
+        ),
+        mitre_query="proxmox lxc container escape host root",
+        recommendation="Apply latest Proxmox VE security update for CVE-2026-157312 immediately, restrict container console/UI RBAC, and monitor pct/termproxy audit logs.",
+    ),
 ]
 
 IP_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")

@@ -1,5 +1,10 @@
 # Changelog (`Enixera-Sec-Bot`)
 
+## v0.5.11 — 2026-12-26
+- **Proxmox VE Container Escape (`CVE-2026-157312`) Consolidated Release (53 Log Signatures + Hardened MCP Sanitizer):**
+  - Added `SG-PROXMOX-CT-ESCAPE` detecting container console / `pct` / `lxc-console` / `termproxy` host-root escape indicators.
+  - Consolidated milestone spanning `v0.5.7` (Apple BoringSSL `CVE-2026-114015`), `v0.5.8`–`v0.5.9` (Hardened MCP Indirect Prompt-Injection Sanitizer), `v0.5.10` (RSA Auth Manager `CVE-2026-103052` & Samba `CVE-2026-125632`), and `v0.5.11` (Proxmox VE `CVE-2026-157312`).
+
 ## v0.5.10 — 2026-12-26
 - **RSA Authentication Manager & Samba Server CVE Suite (52 Log Signatures total):**
   - **RSA Authentication Manager (`CVE-2026-103052`, CVSS 9.8):** Added `SG-RSA-AUTHMGR-AXIS-RCE` detecting CT-KIP / bundled Apache Axis unauthenticated RCE probes (`8.7/8.8/8.9` and older).
