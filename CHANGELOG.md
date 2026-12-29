@@ -1,5 +1,10 @@
 # Changelog (`Enixera-Sec-Bot`)
 
+## v0.5.13 — 2026-12-30
+- **Claude Desktop "Umber Finch" (`umber-finch.bin`) Read-Only Endpoint Artifact & Log Detector (58 Log Signatures + Hardened MCP Sanitizer):**
+  - Added `evaluate_claude_umber_finch_artifact()` in `host_audit.py` (wired into `snapshot_analyzer.py` via `claude_desktop_artifacts`) to detect leftover `umber-finch.bin` binaries or `app.asar` references from Anthropic's Dec 15–27, 2026 anti-fraud fingerprinting test and guide clean updates (`claude.ai/download` / `apt`).
+  - Added `SG-CLAUDE-UMBER-FINCH-TELEMETRY` in `log_hunter.py` (58 total read-only signatures).
+
 ## v0.5.12 — 2026-12-29
 - **Dec 27–29 Catch-Up & Supply-Chain Suite (57 Log Signatures + Hardened MCP Sanitizer):**
   - **PaperCut NG/MF (`CVE-2026-160620`, `CVE-2026-160619`, CVSS 9.2):** Updated evaluator & signature with Dec 29 official CVE IDs (`26.0.8` / `25.0.15`).

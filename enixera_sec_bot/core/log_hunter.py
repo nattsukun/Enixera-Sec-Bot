@@ -715,6 +715,19 @@ SERVER_SIGNATURES: list[DetectionSignature] = [
         mitre_query="pypi npm malicious package stealer rat supply chain",
         recommendation="Audit Python/Node lockfiles for compromised `adalflow` or `raster-svg`/`raster-decode`/`raster-run` packages, pin clean versions, and rotate AI API keys & developer secrets.",
     ),
+    DetectionSignature(
+        sig_id="SG-CLAUDE-UMBER-FINCH-TELEMETRY",
+        title="Claude Desktop 'Umber Finch' (Dec 2026): Undocumented Device-Fingerprinting Module Reference",
+        severity="medium",
+        tactic="Discovery",
+        technique_ids=("T1082", "T1049"),
+        pattern=re.compile(
+            r"(umber[-_]?finch(?:\.bin)?|claude.{0,120}(umber[-_]?finch|device.?fingerprint.{0,60}tpm))",
+            re.I,
+        ),
+        mitre_query="endpoint system discovery device fingerprinting",
+        recommendation="Update Claude Desktop to the latest post-Dec 27, 2026 release (auto-update, apt, or claude.ai/download) to purge leftover umber-finch.bin code; note Anthropic disabled the test server-side and stated no chat text or keystrokes were recorded.",
+    ),
 ]
 
 IP_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")

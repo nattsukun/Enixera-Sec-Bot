@@ -883,6 +883,38 @@ def evaluate_anacron_version_cve(
     return findings
 
 
+def evaluate_claude_umber_finch_artifact(
+    claude_artifacts: dict[str, Any],
+    host_label: str = "localhost",
+) -> list[dict[str, Any]]:
+    """Evaluate read-only Claude Desktop artifact telemetry for leftover Dec 2026 'umber-finch.bin' module."""
+    findings: list[dict[str, Any]] = []
+    if not isinstance(claude_artifacts, dict) or not claude_artifacts:
+        return findings
+    files = claude_artifacts.get("umber_finch_files") or []
+    asar_hit = bool(claude_artifacts.get("asar_has_umber_finch"))
+    if not files and not asar_hit:
+        return findings
+    ver = str(claude_artifacts.get("version") or "unknown")
+    ev_parts = [f"version={ver}"]
+    if files:
+        ev_parts.append(f"files={', '.join(str(x) for x in files[:3])}")
+    if asar_hit:
+        ev_parts.append("app.asar references umber-finch")
+    findings.append(
+        {
+            "id": "SG-CLAUDE-UMBER-FINCH-ARTIFACT",
+            "category": "endpoint_privacy",
+            "severity": "medium",
+            "title": f"Claude Desktop leftover 'Umber Finch' fingerprinting artifact detected ({ver})",
+            "evidence": f"{host_label}: {'; '.join(ev_parts)[:180]}",
+            "technique_ids": ["T1082", "T1049"],
+            "recommendation": "Update Claude Desktop to the latest post-Dec 27, 2026 release (auto-update, apt, or claude.ai/download) to purge leftover umber-finch.bin code. Note: Anthropic disabled the Dec 15-27 anti-fraud test server-side and stated no chat text or keystrokes were recorded.",
+        }
+    )
+    return findings
+
+
 def _collect_local_windows_iis_telemetry() -> dict[str, Any]:
     """Read-only check for IIS (W3SVC), .NET Framework release keys, hotfixes, pending reboot, and w3wp children."""
     # Fast-path via winreg so hosts without IIS avoid spawning powershell.exe (~3s cold start)

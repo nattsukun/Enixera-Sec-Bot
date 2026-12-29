@@ -26,6 +26,7 @@ from enixera_sec_bot.core.host_audit import (
     _parse_linux_ss,
     evaluate_activemq_version_cve,
     evaluate_anacron_version_cve,
+    evaluate_claude_umber_finch_artifact,
     evaluate_fortiweb_version_cve,
     evaluate_java_jvm_cve,
     evaluate_k8s_version_cve,
@@ -374,6 +375,8 @@ def analyze_snapshot(
         findings.extend(evaluate_activemq_version_cve(str(data["activemq_version"]), host_label=hostname))
     if data.get("anacron_version"):
         findings.extend(evaluate_anacron_version_cve(str(data["anacron_version"]), host_label=hostname))
+    if isinstance(data.get("claude_desktop_artifacts"), dict):
+        findings.extend(evaluate_claude_umber_finch_artifact(data["claude_desktop_artifacts"], host_label=hostname))
     if isinstance(data.get("package_json"), dict):
         findings.extend(evaluate_package_json_cves(data["package_json"], source_label=f"{hostname}:package.json"))
 
@@ -419,7 +422,7 @@ def analyze_snapshot(
 
     result: dict[str, Any] = {
         "ok": True,
-        "agent": "enixera-sec-bot/0.5.12",
+        "agent": "enixera-sec-bot/0.5.13",
         "analysis_mode": "remote-snapshot-readonly",
         "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "server_profile": prof,

@@ -108,7 +108,7 @@
 </div>`;
 
   window.ENIXERA_DOCS = {
-    version: "0.5.12",
+    version: "0.5.13",
     sections: [
       {
         key: "getting-started",

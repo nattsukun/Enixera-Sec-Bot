@@ -23,6 +23,7 @@ from enixera_sec_bot.core.host_audit import (
     audit_config_directory,
     evaluate_activemq_version_cve,
     evaluate_anacron_version_cve,
+    evaluate_claude_umber_finch_artifact,
     evaluate_fortiweb_version_cve,
     evaluate_java_jvm_cve,
     evaluate_k8s_version_cve,
@@ -548,7 +549,7 @@ def test_dec22_kev_enterprise_cves(tmp_path: Path) -> None:
         },
         server_profile="web-api",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.12"
+    assert snap["agent"] == "enixera-sec-bot/0.5.13"
     snap_ids = {f["id"] for f in snap["all_findings"]}
     assert {
         "SG-CVE-2026-156530-OPENPANEL",
@@ -603,7 +604,7 @@ def test_java_and_php_2026_cves(tmp_path: Path) -> None:
         },
         server_profile="web-api",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.12"
+    assert snap["agent"] == "enixera-sec-bot/0.5.13"
     snap_ids = {f["id"] for f in snap["all_findings"]}
     assert {"SG-CVE-2026-151113-PHP", "SG-CVE-2026-114938-JAVA4SHELL"}.issubset(snap_ids)
 
@@ -632,7 +633,7 @@ def test_dec24_kev_nodejs26_servicenow_cves(tmp_path: Path) -> None:
         {"hostname": "node-edge-24", "os": "Linux", "node_version": "v26.14.2"},
         server_profile="web-api",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.12"
+    assert snap["agent"] == "enixera-sec-bot/0.5.13"
     assert "SG-CVE-2026-143945-NODEJS" in {f["id"] for f in snap["all_findings"]}
 
 
@@ -656,7 +657,7 @@ def test_mongodb_ops_manager_cve_2026_155101(tmp_path: Path) -> None:
         {"hostname": "mms-ctrl-01", "os": "Linux", "ops_manager_version": "8.0.27"},
         server_profile="web-api",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.12"
+    assert snap["agent"] == "enixera-sec-bot/0.5.13"
     assert "SG-CVE-2026-155101-OPS-MANAGER" in {f["id"] for f in snap["all_findings"]}
 
 
@@ -707,7 +708,7 @@ def test_dec24_smb_exchange_papercut_trellix_nfs_0days(tmp_path: Path) -> None:
         },
         server_profile="windows-server",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.12"
+    assert snap["agent"] == "enixera-sec-bot/0.5.13"
     assert {"SG-CVE-2026-126983-SMB", "SG-CVE-2026-PAPERCUT-NGMF"}.issubset({f["id"] for f in snap["all_findings"]})
 
 
@@ -851,7 +852,33 @@ def test_dec29_activemq_anacron_rocket_supplychain_cves(tmp_path: Path) -> None:
         {"hostname": "mq-deb-29", "os": "Linux", "activemq_version": "6.4.0", "anacron_version": "2.3-52"},
         server_profile="linux-server",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.12"
+    assert snap["agent"] == "enixera-sec-bot/0.5.13"
     assert {"SG-CVE-2026-149118-ACTIVEMQ", "SG-CVE-2026-159651-ANACRON"}.issubset({f["id"] for f in snap["all_findings"]})
+
+
+def test_dec30_claude_umber_finch_artifact_and_log(tmp_path: Path) -> None:
+    assert evaluate_claude_umber_finch_artifact({"version": "6.28899.6.0", "umber_finch_files": [], "asar_has_umber_finch": False}) == []
+    hits = evaluate_claude_umber_finch_artifact(
+        {"version": "6.29999.0.0", "umber_finch_files": ["C:\\App\\umber-finch.bin"], "asar_has_umber_finch": True},
+        host_label="dev-win-01",
+    )
+    assert len(hits) == 1
+    assert hits[0]["id"] == "SG-CLAUDE-UMBER-FINCH-ARTIFACT"
+
+    log_file = tmp_path / "umber_finch.log"
+    log_file.write_text("claude-desktop: loaded umber-finch.bin telemetry module\n", encoding="utf-8")
+    hunt = scan_log_paths([str(log_file)], enrich_catalog=False)
+    assert "SG-CLAUDE-UMBER-FINCH-TELEMETRY" in {f["id"] for f in hunt["findings"]}
+
+    snap = analyze_snapshot(
+        {
+            "hostname": "dev-win-01",
+            "os": "Windows",
+            "claude_desktop_artifacts": {"version": "6.29999.0.0", "umber_finch_files": ["umber-finch.bin"]},
+        },
+        server_profile="windows-server",
+    )
+    assert snap["agent"] == "enixera-sec-bot/0.5.13"
+    assert "SG-CLAUDE-UMBER-FINCH-ARTIFACT" in {f["id"] for f in snap["all_findings"]}
 
 
