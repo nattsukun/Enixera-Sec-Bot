@@ -24,6 +24,8 @@ from enixera_sec_bot.core.host_audit import (
     RISKY_PUBLIC_PORTS,
     SUSPICIOUS_CMD_PATTERNS,
     _parse_linux_ss,
+    evaluate_activemq_version_cve,
+    evaluate_anacron_version_cve,
     evaluate_fortiweb_version_cve,
     evaluate_java_jvm_cve,
     evaluate_k8s_version_cve,
@@ -368,6 +370,10 @@ def analyze_snapshot(
         findings.extend(evaluate_windows_smb_cve_2026_126983(data["smb_config"], host_label=hostname))
     if data.get("papercut_version"):
         findings.extend(evaluate_papercut_version_cve(str(data["papercut_version"]), host_label=hostname))
+    if data.get("activemq_version"):
+        findings.extend(evaluate_activemq_version_cve(str(data["activemq_version"]), host_label=hostname))
+    if data.get("anacron_version"):
+        findings.extend(evaluate_anacron_version_cve(str(data["anacron_version"]), host_label=hostname))
     if isinstance(data.get("package_json"), dict):
         findings.extend(evaluate_package_json_cves(data["package_json"], source_label=f"{hostname}:package.json"))
 
@@ -413,7 +419,7 @@ def analyze_snapshot(
 
     result: dict[str, Any] = {
         "ok": True,
-        "agent": "enixera-sec-bot/0.5.11",
+        "agent": "enixera-sec-bot/0.5.12",
         "analysis_mode": "remote-snapshot-readonly",
         "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "server_profile": prof,

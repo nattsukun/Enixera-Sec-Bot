@@ -1,5 +1,12 @@
 # Changelog (`Enixera-Sec-Bot`)
 
+## v0.5.12 — 2026-12-29
+- **Dec 27–29 Catch-Up & Supply-Chain Suite (57 Log Signatures + Hardened MCP Sanitizer):**
+  - **PaperCut NG/MF (`CVE-2026-160620`, `CVE-2026-160619`, CVSS 9.2):** Updated evaluator & signature with Dec 29 official CVE IDs (`26.0.8` / `25.0.15`).
+  - **Apache ActiveMQ (`CVE-2026-149118`, Critical):** Added `evaluate_activemq_version_cve()` (`< 5.19.13 / < 6.4.1`) + `SG-ACTIVEMQ-WEBSOCKET-RCE`.
+  - **Anacron Supply-Chain Backdoor (`CVE-2026-159651`, CVSS 7.0 High):** Added `evaluate_anacron_version_cve()` (`2.3-46`–`2.3-53`, `2.3-50ubuntu1`; fixed in `2.3-53.1` / `2.3-50ubuntu1.1`) + `SG-ANACRON-SUPPLYCHAIN-LPE`.
+  - **Rocket RTE Web (`CVE-2026-155261`, CVSS 7.2) & Dev Supply-Chain Malware:** Added `SG-ROCKET-RTE-WS-PROXY` and `SG-PYPI-NPM-MALWARE-SUPPLYCHAIN` (PyPI `adalflow` stealer & npm `CryRaster`/`CryBound` RAT).
+
 ## v0.5.11 — 2026-12-26
 - **Proxmox VE Container Escape (`CVE-2026-157312`) Consolidated Release (53 Log Signatures + Hardened MCP Sanitizer):**
   - Added `SG-PROXMOX-CT-ESCAPE` detecting container console / `pct` / `lxc-console` / `termproxy` host-root escape indicators.

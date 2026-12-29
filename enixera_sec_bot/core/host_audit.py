@@ -791,7 +791,7 @@ def evaluate_papercut_version_cve(
     papercut_version: str,
     host_label: str = "localhost",
 ) -> list[dict[str, Any]]:
-    """Evaluate PaperCut NG/MF version for Dec 2026 AI-assisted zero-day (< 25.0.15 / < 26.0.8)."""
+    """Evaluate PaperCut NG/MF version for Dec 29, 2026 CVEs (CVE-2026-160620/160619, < 25.0.15 / < 26.0.8)."""
     findings: list[dict[str, Any]] = []
     if not papercut_version:
         return findings
@@ -809,10 +809,75 @@ def evaluate_papercut_version_cve(
                 "id": "SG-CVE-2026-PAPERCUT-NGMF",
                 "category": "cve_exposure",
                 "severity": "critical",
-                "title": f"PaperCut NG/MF Dec 2026 AI-assisted zero-day exposure: v{ver[0]}.{ver[1]}.{ver[2]}",
+                "title": f"PaperCut NG/MF (CVE-2026-160620 / CVE-2026-160619, CVSS 9.2) exposure: v{ver[0]}.{ver[1]}.{ver[2]}",
                 "evidence": f"{host_label}: {papercut_version.strip()[:120]}",
                 "technique_ids": ["T1190", "T1059"],
-                "recommendation": "Upgrade PaperCut NG/MF immediately to >= 26.0.8 or >= 25.0.15, isolate the management web interface off the public internet, and audit print scripts/admin logs.",
+                "recommendation": "Upgrade PaperCut NG/MF immediately to >= 26.0.8 or >= 25.0.15 (v24 & earlier EOL), block internet exposure, and audit admin accounts & print scripts.",
+            }
+        )
+    return findings
+
+
+def evaluate_activemq_version_cve(
+    activemq_version: str,
+    host_label: str = "localhost",
+) -> list[dict[str, Any]]:
+    """Evaluate Apache ActiveMQ version for CVE-2026-149118 (WebSocket connector RCE, < 5.19.13 / < 6.4.1)."""
+    findings: list[dict[str, Any]] = []
+    if not activemq_version:
+        return findings
+    m = re.search(r"v?(\d+)\.(\d+)\.(\d+)", activemq_version)
+    if not m:
+        return findings
+    ver = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    safe_map = {
+        5: (5, 19, 13),
+        6: (6, 4, 1),
+    }
+    if _is_below_branch_minima(ver, safe_map, 5):
+        findings.append(
+            {
+                "id": "SG-CVE-2026-149118-ACTIVEMQ",
+                "category": "cve_exposure",
+                "severity": "critical",
+                "title": f"Apache ActiveMQ (CVE-2026-149118) WebSocket RCE exposure: v{ver[0]}.{ver[1]}.{ver[2]}",
+                "evidence": f"{host_label}: {activemq_version.strip()[:120]}",
+                "technique_ids": ["T1190", "T1059"],
+                "recommendation": "Upgrade Apache ActiveMQ to >= 5.19.13 or >= 6.4.1 immediately and disable unused WebSocket transport connectors.",
+            }
+        )
+    return findings
+
+
+def evaluate_anacron_version_cve(
+    anacron_version: str,
+    host_label: str = "localhost",
+) -> list[dict[str, Any]]:
+    """Evaluate Debian/Kali/Ubuntu anacron package version for CVE-2026-159651 (supply-chain local LPE backdoor)."""
+    findings: list[dict[str, Any]] = []
+    if not anacron_version:
+        return findings
+    raw = anacron_version.strip()
+    is_vuln = False
+    if re.search(r"\b2\.3-50ubuntu1(?:\s|$)", raw):
+        is_vuln = True
+    else:
+        m = re.search(r"\b2\.3-(\d+)(?:\.(\d+))?(?:\s|$)", raw)
+        if m:
+            deb_rev = int(m.group(1))
+            deb_sub = int(m.group(2) or 0)
+            if 46 <= deb_rev <= 53 and deb_sub == 0:
+                is_vuln = True
+    if is_vuln:
+        findings.append(
+            {
+                "id": "SG-CVE-2026-159651-ANACRON",
+                "category": "cve_exposure",
+                "severity": "high",
+                "title": f"Anacron (CVE-2026-159651, CVSS 7.0) supply-chain local LPE backdoor: {raw[:60]}",
+                "evidence": f"{host_label}: {raw[:120]}",
+                "technique_ids": ["T1195.002", "T1068"],
+                "recommendation": "Upgrade anacron to >= 2.3-53.1 (Debian testing/unstable, Kali rolling) or >= 2.3-50ubuntu1.1 (Ubuntu 26.10); note Debian 12/13 stable & Ubuntu LTS are unaffected. Inspect /tmp for unfamiliar files.",
             }
         )
     return findings

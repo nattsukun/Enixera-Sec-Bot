@@ -574,12 +574,12 @@ SERVER_SIGNATURES: list[DetectionSignature] = [
     ),
     DetectionSignature(
         sig_id="SG-PAPERCUT-AI-CHAIN-0DAY",
-        title="PaperCut NG/MF Dec 2026 AI-Assisted Zero-Day: Auth Bypass / Print-Script RCE Probe",
+        title="PaperCut NG/MF (CVE-2026-160620 / CVE-2026-160619, CVSS 9.2): Unicode PrivEsc / Deserialization RCE",
         severity="critical",
         tactic="Initial Access",
         technique_ids=("T1190", "T1059"),
         pattern=re.compile(
-            r"((papercut|pc-app).{0,200}(SetupCompleted|print-script|ext-device|print\.script\.sandboxed|auth.?bypass))",
+            r"((papercut|pc-app).{0,200}(SetupCompleted|print-script|ext-device|print\.script\.sandboxed|auth.?bypass|CVE-2026-160620|CVE-2026-160619|deserial|unicode.?normaliz))",
             re.I,
         ),
         mitre_query="papercut ng mf setupcompleted print script rce",
@@ -662,6 +662,58 @@ SERVER_SIGNATURES: list[DetectionSignature] = [
         ),
         mitre_query="proxmox lxc container escape host root",
         recommendation="Apply latest Proxmox VE security update for CVE-2026-157312 immediately, restrict container console/UI RBAC, and monitor pct/termproxy audit logs.",
+    ),
+    DetectionSignature(
+        sig_id="SG-ACTIVEMQ-WEBSOCKET-RCE",
+        title="Apache ActiveMQ (CVE-2026-149118): WebSocket Transport Connector RCE Indicator",
+        severity="critical",
+        tactic="Execution",
+        technique_ids=("T1190", "T1059"),
+        pattern=re.compile(
+            r"((activemq|org\.apache\.activemq).{0,200}(websocket|ws://|stomp|CVE-2026-149118|ClassPathXmlApplicationContext|deserial))",
+            re.I,
+        ),
+        mitre_query="apache activemq websocket rce",
+        recommendation="Upgrade Apache ActiveMQ to >= 5.19.13 or >= 6.4.1 immediately and disable unused WebSocket transport connectors.",
+    ),
+    DetectionSignature(
+        sig_id="SG-ROCKET-RTE-WS-PROXY",
+        title="Rocket RTE Web (CVE-2026-155261, CVSS 7.2): Unauthenticated WebSocket TCP Bridge / SSRF",
+        severity="high",
+        tactic="Command and Control",
+        technique_ids=("T1190", "T1090"),
+        pattern=re.compile(
+            r"((rocket.?rte|rte.?web|/rtew/).{0,200}(websocket|tcp.?bridge|proxy|CVE-2026-155261|127\.0\.0\.1|169\.254\.169\.254))",
+            re.I,
+        ),
+        mitre_query="rocket rte web websocket tcp proxy ssrf",
+        recommendation="Upgrade Rocket RTE Web to >= 10.3.1.5 immediately and isolate management/WebSocket endpoints from untrusted networks.",
+    ),
+    DetectionSignature(
+        sig_id="SG-ANACRON-SUPPLYCHAIN-LPE",
+        title="Anacron Supply-Chain Backdoor (CVE-2026-159651, CVSS 7.0): Suspicious /tmp Trigger / Root LPE",
+        severity="high",
+        tactic="Privilege Escalation",
+        technique_ids=("T1195.002", "T1068"),
+        pattern=re.compile(
+            r"((anacron).{0,200}(/tmp/|CVE-2026-159651|unexpected.*exec|backdoor|sha256))",
+            re.I,
+        ),
+        mitre_query="anacron supply chain backdoor local privilege escalation",
+        recommendation="Upgrade anacron to >= 2.3-53.1 (Debian testing/unstable, Kali rolling) or >= 2.3-50ubuntu1.1 (Ubuntu 26.10) and inspect /tmp for unfamiliar files.",
+    ),
+    DetectionSignature(
+        sig_id="SG-PYPI-NPM-MALWARE-SUPPLYCHAIN",
+        title="Dec 2026 Dev Supply-Chain Malware: PyPI `adalflow` Stealer & npm `CryRaster` (`CryBound` RAT)",
+        severity="critical",
+        tactic="Credential Access",
+        technique_ids=("T1195.002", "T1552"),
+        pattern=re.compile(
+            r"(\b(adalflow|raster-svg|raster-decode|raster-run|cryraster|crybound)\b.{0,180}(install|postinstall|pypi|npm|stealer|rat|api.?key|exfil|http))",
+            re.I,
+        ),
+        mitre_query="pypi npm malicious package stealer rat supply chain",
+        recommendation="Audit Python/Node lockfiles for compromised `adalflow` or `raster-svg`/`raster-decode`/`raster-run` packages, pin clean versions, and rotate AI API keys & developer secrets.",
     ),
 ]
 

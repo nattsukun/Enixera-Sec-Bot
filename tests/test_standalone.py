@@ -21,6 +21,8 @@ from enixera_sec_bot.core.db_adapter import (
 from enixera_sec_bot.core.env_vault import EnvVault
 from enixera_sec_bot.core.host_audit import (
     audit_config_directory,
+    evaluate_activemq_version_cve,
+    evaluate_anacron_version_cve,
     evaluate_fortiweb_version_cve,
     evaluate_java_jvm_cve,
     evaluate_k8s_version_cve,
@@ -546,7 +548,7 @@ def test_dec22_kev_enterprise_cves(tmp_path: Path) -> None:
         },
         server_profile="web-api",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.11"
+    assert snap["agent"] == "enixera-sec-bot/0.5.12"
     snap_ids = {f["id"] for f in snap["all_findings"]}
     assert {
         "SG-CVE-2026-156530-OPENPANEL",
@@ -601,7 +603,7 @@ def test_java_and_php_2026_cves(tmp_path: Path) -> None:
         },
         server_profile="web-api",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.11"
+    assert snap["agent"] == "enixera-sec-bot/0.5.12"
     snap_ids = {f["id"] for f in snap["all_findings"]}
     assert {"SG-CVE-2026-151113-PHP", "SG-CVE-2026-114938-JAVA4SHELL"}.issubset(snap_ids)
 
@@ -630,7 +632,7 @@ def test_dec24_kev_nodejs26_servicenow_cves(tmp_path: Path) -> None:
         {"hostname": "node-edge-24", "os": "Linux", "node_version": "v26.14.2"},
         server_profile="web-api",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.11"
+    assert snap["agent"] == "enixera-sec-bot/0.5.12"
     assert "SG-CVE-2026-143945-NODEJS" in {f["id"] for f in snap["all_findings"]}
 
 
@@ -654,7 +656,7 @@ def test_mongodb_ops_manager_cve_2026_155101(tmp_path: Path) -> None:
         {"hostname": "mms-ctrl-01", "os": "Linux", "ops_manager_version": "8.0.27"},
         server_profile="web-api",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.11"
+    assert snap["agent"] == "enixera-sec-bot/0.5.12"
     assert "SG-CVE-2026-155101-OPS-MANAGER" in {f["id"] for f in snap["all_findings"]}
 
 
@@ -705,7 +707,7 @@ def test_dec24_smb_exchange_papercut_trellix_nfs_0days(tmp_path: Path) -> None:
         },
         server_profile="windows-server",
     )
-    assert snap["agent"] == "enixera-sec-bot/0.5.11"
+    assert snap["agent"] == "enixera-sec-bot/0.5.12"
     assert {"SG-CVE-2026-126983-SMB", "SG-CVE-2026-PAPERCUT-NGMF"}.issubset({f["id"] for f in snap["all_findings"]})
 
 
@@ -813,5 +815,43 @@ def test_proxmox_ve_cve_2026_157312(tmp_path: Path) -> None:
     )
     hunt = scan_log_paths([str(log_file)], enrich_catalog=False)
     assert "SG-PROXMOX-CT-ESCAPE" in {f["id"] for f in hunt["findings"]}
+
+
+def test_dec29_activemq_anacron_rocket_supplychain_cves(tmp_path: Path) -> None:
+    assert evaluate_activemq_version_cve("5.19.12", "mq-01")
+    assert evaluate_activemq_version_cve("5.19.13", "mq-01") == []
+    assert evaluate_activemq_version_cve("6.4.0", "mq-02")
+    assert evaluate_activemq_version_cve("6.4.1", "mq-02") == []
+
+    assert evaluate_anacron_version_cve("2.3-50", "deb-test")
+    assert evaluate_anacron_version_cve("2.3-53", "kali-01")
+    assert evaluate_anacron_version_cve("2.3-53.1", "kali-01") == []
+    assert evaluate_anacron_version_cve("2.3-50ubuntu1", "ubu-2610")
+    assert evaluate_anacron_version_cve("2.3-50ubuntu1.1", "ubu-2610") == []
+    assert evaluate_anacron_version_cve("2.3-39ubuntu2", "ubu-lts") == []
+
+    log_file = tmp_path / "dec29.log"
+    log_file.write_text(
+        "activemq: websocket connector deserial CVE-2026-149118\n"
+        "rocket-rte: /rtew/ websocket tcp bridge proxy 169.254.169.254 CVE-2026-155261\n"
+        "anacron[12]: unexpected exec from /tmp/payload sha256 CVE-2026-159651\n"
+        "npm: postinstall raster-svg crybound rat exfil http://198.51.100.3/k\n",
+        encoding="utf-8",
+    )
+    hunt = scan_log_paths([str(log_file)], enrich_catalog=False)
+    sig_ids = {f["id"] for f in hunt["findings"]}
+    assert {
+        "SG-ACTIVEMQ-WEBSOCKET-RCE",
+        "SG-ROCKET-RTE-WS-PROXY",
+        "SG-ANACRON-SUPPLYCHAIN-LPE",
+        "SG-PYPI-NPM-MALWARE-SUPPLYCHAIN",
+    }.issubset(sig_ids)
+
+    snap = analyze_snapshot(
+        {"hostname": "mq-deb-29", "os": "Linux", "activemq_version": "6.4.0", "anacron_version": "2.3-52"},
+        server_profile="linux-server",
+    )
+    assert snap["agent"] == "enixera-sec-bot/0.5.12"
+    assert {"SG-CVE-2026-149118-ACTIVEMQ", "SG-CVE-2026-159651-ANACRON"}.issubset({f["id"] for f in snap["all_findings"]})
 
 
