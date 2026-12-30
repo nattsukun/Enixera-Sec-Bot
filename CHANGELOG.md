@@ -1,5 +1,12 @@
 # Changelog (`Enixera-Sec-Bot`)
 
+## v0.5.14 — 2026-12-30
+- **Dec 30 CISA KEV, AI Agent & DFIR Security Suite (62 Log Signatures + Hardened MCP Sanitizer):**
+  - **SonicWall SMA 1000 (`CVE-2026-152654`, CVSS 9.8, CISA KEV Dec 29):** Added `SG-SONICWALL-SMA1000-AUTHBYPASS` detecting Management Console REST API authentication bypass & SSH takeover indicators.
+  - **ByteDance UI-TARS AI Agent (`CVE-2026-81735`, Critical, Active Exploitation):** Added `SG-BYTEDANCE-UITARS-AGENT-RCE` detecting unauthenticated command execution probes.
+  - **Rapid7 Velociraptor (`CVE-2026-156984`, CVSS 9.6):** Added `SG-VELOCIRAPTOR-DEBUG-XSS` detecting stored XSS payloads targeting `/debug/` diagnostic logs.
+  - **Apache Axis (`CVE-2026-90436`), CAREL boss (`CVE-2026-149358`, CISA KEV Dec 29) & Nu HTML Checker (`CVE-2026-161211`, `< 26.12.22`):** Added `SG-AXIS-CAREL-NUHTML-KEV`.
+
 ## v0.5.13 — 2026-12-30
 - **Claude Desktop "Umber Finch" (`umber-finch.bin`) Read-Only Endpoint Artifact & Log Detector (58 Log Signatures + Hardened MCP Sanitizer):**
   - Added `evaluate_claude_umber_finch_artifact()` in `host_audit.py` (wired into `snapshot_analyzer.py` via `claude_desktop_artifacts`) to detect leftover `umber-finch.bin` binaries or `app.asar` references from Anthropic's Dec 15–27, 2026 anti-fraud fingerprinting test and guide clean updates (`claude.ai/download` / `apt`).

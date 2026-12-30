@@ -728,6 +728,58 @@ SERVER_SIGNATURES: list[DetectionSignature] = [
         mitre_query="endpoint system discovery device fingerprinting",
         recommendation="Update Claude Desktop to the latest post-Dec 27, 2026 release (auto-update, apt, or claude.ai/download) to purge leftover umber-finch.bin code; note Anthropic disabled the test server-side and stated no chat text or keystrokes were recorded.",
     ),
+    DetectionSignature(
+        sig_id="SG-SONICWALL-SMA1000-AUTHBYPASS",
+        title="SonicWall SMA 1000 (CVE-2026-152654, CVSS 9.8, CISA KEV Dec 29): REST API Auth Bypass / OS Takeover",
+        severity="critical",
+        tactic="Initial Access",
+        technique_ids=("T1190", "T1078"),
+        pattern=re.compile(
+            r"((sma.?1000|sonicwall|amc/api|/appliance/api).{0,200}(CVE-2026-152654|auth.?bypass|unauthenticated|ssh.*takeover|rest.?api.*admin))",
+            re.I,
+        ),
+        mitre_query="sonicwall sma1000 rest api authentication bypass",
+        recommendation="Apply SonicWall SMA 1000 emergency security hotfix for CVE-2026-152654 immediately, restrict Management Console & SSH off untrusted networks, and rotate appliance credentials.",
+    ),
+    DetectionSignature(
+        sig_id="SG-BYTEDANCE-UITARS-AGENT-RCE",
+        title="ByteDance UI-TARS AI Agent (CVE-2026-81735, Critical, Active Exploitation): Unauthenticated RCE",
+        severity="critical",
+        tactic="Execution",
+        technique_ids=("T1190", "T1059"),
+        pattern=re.compile(
+            r"((ui[-_]?tars|uitars).{0,200}(CVE-2026-81735|unauthenticated|rce|exec|cmd=|powershell|bash\s+-c|;curl|;wget))",
+            re.I,
+        ),
+        mitre_query="ai agent ui-tars unauthenticated remote code execution",
+        recommendation="Upgrade UI-TARS immediately, bind agent APIs to localhost/authenticated tunnels only, and audit host processes & API keys for unauthorized execution.",
+    ),
+    DetectionSignature(
+        sig_id="SG-VELOCIRAPTOR-DEBUG-XSS",
+        title="Rapid7 Velociraptor (CVE-2026-156984, CVSS 9.6): Stored XSS in /debug/ Diagnostic Log View",
+        severity="critical",
+        tactic="Execution",
+        technique_ids=("T1059.007", "T1190"),
+        pattern=re.compile(
+            r"((velociraptor|/debug/).{0,200}(<script|onerror=|onload=|javascript:|CVE-2026-156984|stored.?xss))",
+            re.I,
+        ),
+        mitre_query="velociraptor debug log stored xss",
+        recommendation="Upgrade Rapid7 Velociraptor server immediately, restrict /debug/ diagnostic endpoints to trusted admin IPs, and rotate admin sessions.",
+    ),
+    DetectionSignature(
+        sig_id="SG-AXIS-CAREL-NUHTML-KEV",
+        title="Dec 29-30 KEV & Web Service Flaws: Apache Axis (CVE-2026-90436), CAREL boss (CVE-2026-149358) & Nu HTML Checker (CVE-2026-161211)",
+        severity="critical",
+        tactic="Initial Access",
+        technique_ids=("T1190", "T1078.001"),
+        pattern=re.compile(
+            r"((apache.?axis|/axis2?/|citrix.?cem).{0,180}(CVE-2026-90436|deserial|token|rce)|carel.?boss.{0,160}(CVE-2026-149358|default.?cred|weak.?cred)|nu[-_ ]?html[-_ ]?checker.{0,160}(CVE-2026-161211|ssrf|rce|xxe))",
+            re.I,
+        ),
+        mitre_query="apache axis carel boss default credentials nu html checker",
+        recommendation="Patch Apache Axis (rotate cloud/CEM tokens if exposed), change default credentials & isolate CAREL boss OT/HVAC controllers, and upgrade Nu HTML Checker to >= 26.12.22.",
+    ),
 ]
 
 IP_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
