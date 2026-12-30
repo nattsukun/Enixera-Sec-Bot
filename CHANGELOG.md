@@ -1,5 +1,13 @@
 # Changelog (`Enixera-Sec-Bot`)
 
+## v0.5.15 — 2026-12-30
+- **Dec 30 Evening Linux Kernel/glibc, UniFi OS & AI-Dev Stealer Suite (67 Log Signatures + Hardened MCP Sanitizer):**
+  - **Linux `glibc` 26-Year-Old Root LPE (`CVE-2026-136270`):** Added `SG-LINUX-GLIBC-LOCALE-LPE` (Debian, Ubuntu, RHEL, Fedora default installs).
+  - **Linux Kernel Netfilter "BunkerBuster" (`CVE-2026-157642`):** Added `SG-LINUX-NETFILTER-BUNKERBUSTER` (12-year-old IPv6 firewall bypass).
+  - **Ubiquiti UniFi OS (`CVE-2026-162355`, CVSS 9.6, Bulletin 075):** Added `SG-UBIQUITI-UNIFI-PATH-CTRL` (`<= 6.1.12`; fixed in `6.1.13` / `5.2.18` / `6.0.27`).
+  - **Apache Syncope (`CVE-2026-149407`, ASF Breach) & Teclib GLPI (CISA KEV Dec 30):** Added `SG-APACHE-SYNCOPE-GLPI-KEV`.
+  - **macOS "RPG Stealer" (Jamf Dec 30):** Added `SG-MACOS-RPG-STEALER-AICODE` (ClickFix fake Chrome updater targeting Claude Code / GitHub Copilot tokens).
+
 ## v0.5.14 — 2026-12-30
 - **Dec 30 CISA KEV, AI Agent & DFIR Security Suite (62 Log Signatures + Hardened MCP Sanitizer):**
   - **SonicWall SMA 1000 (`CVE-2026-152654`, CVSS 9.8, CISA KEV Dec 29):** Added `SG-SONICWALL-SMA1000-AUTHBYPASS` detecting Management Console REST API authentication bypass & SSH takeover indicators.

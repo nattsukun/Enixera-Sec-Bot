@@ -780,6 +780,71 @@ SERVER_SIGNATURES: list[DetectionSignature] = [
         mitre_query="apache axis carel boss default credentials nu html checker",
         recommendation="Patch Apache Axis (rotate cloud/CEM tokens if exposed), change default credentials & isolate CAREL boss OT/HVAC controllers, and upgrade Nu HTML Checker to >= 26.12.22.",
     ),
+    DetectionSignature(
+        sig_id="SG-LINUX-GLIBC-LOCALE-LPE",
+        title="Linux glibc 26-Year-Old Root LPE (CVE-2026-136270): Locale / Character-Set Privilege Escalation",
+        severity="critical",
+        tactic="Privilege Escalation",
+        technique_ids=("T1068", "T1548"),
+        pattern=re.compile(
+            r"((glibc|gconv|iconv|GCONV_PATH|LC_ALL).{0,200}(CVE-2026-136270|privilege.?escal|root.?shell|segfault|corrupt|suid|exploit))",
+            re.I,
+        ),
+        mitre_query="linux glibc locale gconv privilege escalation root",
+        recommendation="Apply vendor glibc security updates immediately across Debian, Ubuntu, RHEL, and Fedora hosts, and audit SUID binaries & unexpected root shell events.",
+    ),
+    DetectionSignature(
+        sig_id="SG-LINUX-NETFILTER-BUNKERBUSTER",
+        title="Linux Kernel Netfilter 'BunkerBuster' (CVE-2026-157642): 12-Year-Old IPv6 Firewall Bypass",
+        severity="critical",
+        tactic="Defense Evasion",
+        technique_ids=("T1562.004", "T1021.004"),
+        pattern=re.compile(
+            r"((netfilter|nf_tables|ip6tables|nftables|ipv6).{0,200}(CVE-2026-157642|bunkerbuster|firewall.?bypass|fragment.?bypass|unexpected.?ssh))",
+            re.I,
+        ),
+        mitre_query="linux kernel netfilter ipv6 firewall bypass",
+        recommendation="Upgrade Linux kernel to the patched release for CVE-2026-157642 immediately, enforce perimeter IPv6 ACLs upstream of host firewalls, and disable unused IPv6 listeners on SSH.",
+    ),
+    DetectionSignature(
+        sig_id="SG-UBIQUITI-UNIFI-PATH-CTRL",
+        title="Ubiquiti UniFi OS (CVE-2026-162355, CVSS 9.6, Bulletin 075): External Path Control / Directory Tampering",
+        severity="critical",
+        tactic="Initial Access",
+        technique_ids=("T1190", "T1098"),
+        pattern=re.compile(
+            r"((unifi|ubnt|unifi-os|cloud.?gateway|dream.?machine).{0,200}(CVE-2026-162355|\.\./|path.?control|external.?directory|account.?alter|bulletin.?075))",
+            re.I,
+        ),
+        mitre_query="ubiquiti unifi os path traversal directory account tamper",
+        recommendation="Upgrade immediately to UniFi OS >= 6.1.13, Express 7 >= 5.2.18, or UniFi OS Server >= 6.0.27, and audit external directory accounts & management access.",
+    ),
+    DetectionSignature(
+        sig_id="SG-APACHE-SYNCOPE-GLPI-KEV",
+        title="Apache Syncope (CVE-2026-149407, ASF Breach) & Teclib GLPI / pluginsGLPI (CISA KEV Dec 30)",
+        severity="critical",
+        tactic="Initial Access",
+        technique_ids=("T1190", "T1059"),
+        pattern=re.compile(
+            r"((syncope|/syncope/rest/).{0,180}(CVE-2026-149407|jexl|groovy|rce|backup|credential)|(\bglpi\b|pluginsglpi).{0,180}(rce|sqli|auth.?bypass|unauthenticated|shell|kev))",
+            re.I,
+        ),
+        mitre_query="apache syncope glpi remote code execution kev",
+        recommendation="Patch Apache Syncope (remove internet-exposed demo instances & rotate credentials) and apply CISA KEV security updates for Teclib GLPI & pluginsGLPI immediately.",
+    ),
+    DetectionSignature(
+        sig_id="SG-MACOS-RPG-STEALER-AICODE",
+        title="macOS 'RPG Stealer' (Jamf Dec 30): ClickFix Chrome Updater Lure Targeting AI Coding Credentials",
+        severity="high",
+        tactic="Credential Access",
+        technique_ids=("T1204.002", "T1552"),
+        pattern=re.compile(
+            r"((rpg.?stealer|clickfix).{0,180}(chrome.?updat|osascript|curl|claude|copilot|wallet|keychain)|osascript.{0,140}(chrome.?updat|claude.?code|github.?copilot).{0,100}(curl|exfil|steal))",
+            re.I,
+        ),
+        mitre_query="macos stealer clickfix chrome updater credentials",
+        recommendation="Block untrusted ClickFix terminal copy-paste prompts, audit macOS LaunchAgents/Keychain access, and rotate browser, wallet, Claude Code & GitHub Copilot tokens if suspected.",
+    ),
 ]
 
 IP_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
