@@ -1,5 +1,12 @@
 # Changelog (`Enixera-Sec-Bot`)
 
+## v0.5.16 — 2026-12-31
+- **New Year's Eve CISA KEV & CVSS 9.8 Critical Suite (71 Log Signatures + Hardened MCP Sanitizer):**
+  - **VMware vCenter (`CVE-2026-149566`, CVSS 7.2, CISA KEV Dec 30, due Jan 2, 2027):** Added `SG-VCENTER-SENDMAIL-CMDI` (patched in `9.1.2.0100` / `9.0.2.0400` / `8.0 U3n`).
+  - **Kroki Server (`CVE-2026-162920`, CVSS 9.8):** Added `SG-KROKI-TIKZ-RCE` (patched in `0.37.1`).
+  - **Cinc Server (`CVE-2026-160458`, CVSS 9.8):** Added `SG-CINC-OCID-HARDCODED-KEY` (upgrade `oc-id` front-end to `15.10.136` + rotate secrets).
+  - **COPA-DATA zenon (`CVE-2026-162487`, CVSS 9.8):** Added `SG-COPADATA-ZENON-DEFAULT-SQL` (`ZENON_2022` SQL Server default credentials).
+
 ## v0.5.15 — 2026-12-30
 - **Dec 30 Evening Linux Kernel/glibc, UniFi OS & AI-Dev Stealer Suite (67 Log Signatures + Hardened MCP Sanitizer):**
   - **Linux `glibc` 26-Year-Old Root LPE (`CVE-2026-136270`):** Added `SG-LINUX-GLIBC-LOCALE-LPE` (Debian, Ubuntu, RHEL, Fedora default installs).

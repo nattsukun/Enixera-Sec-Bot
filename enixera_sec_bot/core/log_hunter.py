@@ -845,6 +845,58 @@ SERVER_SIGNATURES: list[DetectionSignature] = [
         mitre_query="macos stealer clickfix chrome updater credentials",
         recommendation="Block untrusted ClickFix terminal copy-paste prompts, audit macOS LaunchAgents/Keychain access, and rotate browser, wallet, Claude Code & GitHub Copilot tokens if suspected.",
     ),
+    DetectionSignature(
+        sig_id="SG-VCENTER-SENDMAIL-CMDI",
+        title="VMware vCenter (CVE-2026-149566, CVSS 7.2, CISA KEV Dec 30): Sendmail Workflow Command Injection",
+        severity="critical",
+        tactic="Execution",
+        technique_ids=("T1059", "T1190"),
+        pattern=re.compile(
+            r"((vcenter|vcsa|vmware).{0,200}(sendmail|CVE-2026-149566|command.?inject|;sh|;bash|;curl|;python))",
+            re.I,
+        ),
+        mitre_query="vmware vcenter sendmail command injection",
+        recommendation="Upgrade VMware vCenter immediately to >= 9.1.2.0100, >= 9.0.2.0400, or >= 8.0 U3n (CISA KEV due Jan 2, 2027), restrict vCenter management VLANs, and audit sendmail/appliance logs.",
+    ),
+    DetectionSignature(
+        sig_id="SG-KROKI-TIKZ-RCE",
+        title="Kroki Server (CVE-2026-162920, CVSS 9.8): Unauthenticated TikZ / Ghostscript / dvisvgm RCE",
+        severity="critical",
+        tactic="Execution",
+        technique_ids=("T1190", "T1059"),
+        pattern=re.compile(
+            r"((kroki|/tikz/|dvisvgm|ghostscript).{0,200}(CVE-2026-162920|tikz|write18|shell.?escape|gs\s+-|rce|500))",
+            re.I,
+        ),
+        mitre_query="kroki tikz ghostscript dvisvgm remote code execution",
+        recommendation="Upgrade Kroki Server to >= 0.37.1 immediately, disable unused diagram backends (such as TikZ), and isolate Kroki containers without outbound internet access.",
+    ),
+    DetectionSignature(
+        sig_id="SG-CINC-OCID-HARDCODED-KEY",
+        title="Cinc Server (CVE-2026-160458, CVSS 9.8): Hard-Coded oc-id Signing Keys Account Takeover",
+        severity="critical",
+        tactic="Initial Access",
+        technique_ids=("T1078", "T1552.001"),
+        pattern=re.compile(
+            r"((cinc.?server|oc-id|chef.?server).{0,200}(CVE-2026-160458|hard.?coded|signing.?key|forged.?session|account.?takeover))",
+            re.I,
+        ),
+        mitre_query="cinc server oc-id hardcoded signing key account takeover",
+        recommendation="Upgrade Cinc Server front-end to >= 15.10.136 immediately, rotate all oc-id signing secrets/tokens, and audit admin account sessions.",
+    ),
+    DetectionSignature(
+        sig_id="SG-COPADATA-ZENON-DEFAULT-SQL",
+        title="COPA-DATA zenon (CVE-2026-162487, CVSS 9.8): Default Credentials on ZENON_2022 SQL Server Instance",
+        severity="critical",
+        tactic="Initial Access",
+        technique_ids=("T1078.001", "T1190"),
+        pattern=re.compile(
+            r"((zenon_2022|copa.?data|zenon).{0,200}(CVE-2026-162487|default.?cred|sql.?server|xp_cmdshell|unauthenticated|sa\s+login))",
+            re.I,
+        ),
+        mitre_query="copa-data zenon default credentials sql server",
+        recommendation="Change default SQL Server credentials on ZENON_2022 instances immediately, restrict TCP 1433/SQL Browser to isolated OT VLANs, and apply COPA-DATA hardening guidance.",
+    ),
 ]
 
 IP_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
