@@ -422,7 +422,7 @@ def analyze_snapshot(
 
     result: dict[str, Any] = {
         "ok": True,
-        "agent": "enixera-sec-bot/0.5.16",
+        "agent": "enixera-sec-bot/0.5.17",
         "analysis_mode": "remote-snapshot-readonly",
         "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "server_profile": prof,

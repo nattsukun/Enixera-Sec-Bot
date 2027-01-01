@@ -587,16 +587,16 @@ SERVER_SIGNATURES: list[DetectionSignature] = [
     ),
     DetectionSignature(
         sig_id="SG-TRELLIX-HX-RCE-0DAY",
-        title="Trellix HX Appliance Zero-Day (CVSS 10.0): Unauthenticated Command Execution / File Upload",
+        title="Trellix HX Appliance (CVE-2026-13403, CISA KEV due Jan 2, 2027): Unauthenticated SSRF / Command Execution",
         severity="critical",
         tactic="Initial Access",
         technique_ids=("T1190", "T1059", "T1105"),
         pattern=re.compile(
-            r"((trellix|hx-appliance|/hx/api/).{0,200}(unauthenticated|file.?upload|cmd=|;curl|;wget|webshell|command.?exec))",
+            r"((trellix|hx-appliance|/hx/api/).{0,200}(CVE-2026-13403|ssrf|unauthenticated|file.?upload|cmd=|;curl|;wget|webshell|command.?exec))",
             re.I,
         ),
         mitre_query="trellix hx appliance unauthenticated rce",
-        recommendation="Apply Trellix HX emergency security updates immediately, isolate management interfaces off public internet, and hunt for unauthorized uploads/accounts.",
+        recommendation="Apply Trellix HX emergency security updates for CVE-2026-13403 immediately (CISA KEV due Jan 2, 2027), isolate management interfaces off public internet, and hunt for unauthorized uploads/accounts.",
     ),
     DetectionSignature(
         sig_id="SG-LINUX-NFS-BARRACUDA-0DAY",
@@ -896,6 +896,32 @@ SERVER_SIGNATURES: list[DetectionSignature] = [
         ),
         mitre_query="copa-data zenon default credentials sql server",
         recommendation="Change default SQL Server credentials on ZENON_2022 instances immediately, restrict TCP 1433/SQL Browser to isolated OT VLANs, and apply COPA-DATA hardening guidance.",
+    ),
+    DetectionSignature(
+        sig_id="SG-HALOPSA-HALO2SHELL-RCE",
+        title="HaloPSA 'Halo2Shell' (CVE-2026-160777, CISA KEV due Jan 3, 2027): Unauthenticated /api/Tickets Auth Bypass & RCE Chain",
+        severity="critical",
+        tactic="Initial Access",
+        technique_ids=("T1190", "T1078", "T1059"),
+        pattern=re.compile(
+            r"((halopsa|halo2shell|/api/tickets).{0,200}(CVE-2026-160777|auth.?bypass|sql|admin.?api|password.?reset|unauthenticated|rce))",
+            re.I,
+        ),
+        mitre_query="halopsa api tickets authentication bypass rce",
+        recommendation="Apply HaloPSA emergency security patch for CVE-2026-160777 immediately (CISA KEV due Jan 3, 2027), audit unauthorized API applications/admin accounts, and rotate credentials.",
+    ),
+    DetectionSignature(
+        sig_id="SG-CYBERPANEL-CMDI-RCE",
+        title="CyberPanel (CVE-2027-21410, CVSS 8.7, < 3.0.9): OS Command Injection RCE",
+        severity="critical",
+        tactic="Execution",
+        technique_ids=("T1190", "T1059"),
+        pattern=re.compile(
+            r"((cyberpanel|/dataBases/|/websites/|/dns/|/ftp/).{0,200}(CVE-2027-21410|command.?inject|;sh|;bash|;curl|;wget|python3\s+-c|rce))",
+            re.I,
+        ),
+        mitre_query="cyberpanel os command injection rce",
+        recommendation="Upgrade CyberPanel immediately to >= 3.0.9, restrict panel port 8090 to trusted admin IPs/VPN, and audit panel logs & cron jobs.",
     ),
 ]
 

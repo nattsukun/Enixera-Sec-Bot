@@ -1,5 +1,11 @@
 # Changelog (`Enixera-Sec-Bot`)
 
+## v0.5.17 — 2027-01-01
+- **New Year 2027 Opening CISA KEV & Server Panel Suite (73 Log Signatures + Hardened MCP Sanitizer):**
+  - **HaloPSA "Halo2Shell" (`CVE-2026-160777`, CISA KEV due Jan 3, 2027):** Added `SG-HALOPSA-HALO2SHELL-RCE` detecting `/api/Tickets` unauthenticated auth bypass, SQL ops, admin API app creation, and password reset probes.
+  - **CyberPanel (`CVE-2027-21410`, CVSS 8.7, `< 3.0.9`):** Added `SG-CYBERPANEL-CMDI-RCE` (first major 2027 server panel OS command injection CVE).
+  - **Trellix HX (`CVE-2026-13403`, CISA KEV due Jan 2, 2027):** Enriched `SG-TRELLIX-HX-RCE-0DAY` with official CVE ID and SSRF indicator.
+
 ## v0.5.16 — 2026-12-31
 - **New Year's Eve CISA KEV & CVSS 9.8 Critical Suite (71 Log Signatures + Hardened MCP Sanitizer):**
   - **VMware vCenter (`CVE-2026-149566`, CVSS 7.2, CISA KEV Dec 30, due Jan 2, 2027):** Added `SG-VCENTER-SENDMAIL-CMDI` (patched in `9.1.2.0100` / `9.0.2.0400` / `8.0 U3n`).
