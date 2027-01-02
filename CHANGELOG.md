@@ -1,5 +1,11 @@
 # Changelog (`Enixera-Sec-Bot`)
 
+## v0.5.18 — 2027-01-02
+- **Jan 2, 2027 iOS 27 Exploit Kit, Cross-Tenant Entra ID & CISA KEV Chain Suite (75 Log Signatures Milestone + Hardened MCP Sanitizer):**
+  - **Apple WebKit "d0wnp0ur" iOS 27 (`CVE-2026-132519`, CVSS 8.8, Active Exploitation):** Added `SG-APPLE-WEBKIT-D0WNP0UR-IOS27` (patched in iOS/iPadOS `27.3`).
+  - **Foxit Admin Console / MSPbots / Microsoft Entra ID Cross-Tenant Abuse:** Added `SG-ENTRA-CROSS-TENANT-MSP-ABUSE` detecting stolen client secrets & cross-tenant OAuth abuse.
+  - **CISA KEV Chain Enrichments (due Jan 2, 2027):** Enriched `SG-TRELLIX-HX-RCE-0DAY` with `CVE-2026-107101`/`CVE-2026-107105` (CVSS 9.2) and `SG-PAPERCUT-AI-CHAIN-0DAY` with `CVE-2026-94182`.
+
 ## v0.5.17 — 2027-01-01
 - **New Year 2027 Opening CISA KEV & Server Panel Suite (73 Log Signatures + Hardened MCP Sanitizer):**
   - **HaloPSA "Halo2Shell" (`CVE-2026-160777`, CISA KEV due Jan 3, 2027):** Added `SG-HALOPSA-HALO2SHELL-RCE` detecting `/api/Tickets` unauthenticated auth bypass, SQL ops, admin API app creation, and password reset probes.

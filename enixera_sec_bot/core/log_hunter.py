@@ -574,12 +574,12 @@ SERVER_SIGNATURES: list[DetectionSignature] = [
     ),
     DetectionSignature(
         sig_id="SG-PAPERCUT-AI-CHAIN-0DAY",
-        title="PaperCut NG/MF (CVE-2026-160620 / CVE-2026-160619, CVSS 9.2): Unicode PrivEsc / Deserialization RCE",
+        title="PaperCut NG/MF (CVE-2026-160620 / CVE-2026-160619 / CVE-2026-94182, CISA KEV): Auth Token / Deserialization RCE",
         severity="critical",
         tactic="Initial Access",
         technique_ids=("T1190", "T1059"),
         pattern=re.compile(
-            r"((papercut|pc-app).{0,200}(SetupCompleted|print-script|ext-device|print\.script\.sandboxed|auth.?bypass|CVE-2026-160620|CVE-2026-160619|deserial|unicode.?normaliz))",
+            r"((papercut|pc-app).{0,200}(SetupCompleted|print-script|ext-device|print\.script\.sandboxed|auth.?bypass|CVE-2026-160620|CVE-2026-160619|CVE-2026-94182|deserial|unicode.?normaliz|weak.?auth))",
             re.I,
         ),
         mitre_query="papercut ng mf setupcompleted print script rce",
@@ -587,16 +587,16 @@ SERVER_SIGNATURES: list[DetectionSignature] = [
     ),
     DetectionSignature(
         sig_id="SG-TRELLIX-HX-RCE-0DAY",
-        title="Trellix HX Appliance (CVE-2026-13403, CISA KEV due Jan 2, 2027): Unauthenticated SSRF / Command Execution",
+        title="Trellix HX Appliance (CVE-2026-13403 / CVE-2026-107101 / CVE-2026-107105, CISA KEV): SSRF / Auth Bypass / File Upload",
         severity="critical",
         tactic="Initial Access",
         technique_ids=("T1190", "T1059", "T1105"),
         pattern=re.compile(
-            r"((trellix|hx-appliance|/hx/api/).{0,200}(CVE-2026-13403|ssrf|unauthenticated|file.?upload|cmd=|;curl|;wget|webshell|command.?exec))",
+            r"((trellix|hx-appliance|/hx/api/).{0,200}(CVE-2026-13403|CVE-2026-107101|CVE-2026-107105|ssrf|unauthenticated|file.?upload|cmd=|;curl|;wget|webshell|command.?exec))",
             re.I,
         ),
         mitre_query="trellix hx appliance unauthenticated rce",
-        recommendation="Apply Trellix HX emergency security updates for CVE-2026-13403 immediately (CISA KEV due Jan 2, 2027), isolate management interfaces off public internet, and hunt for unauthorized uploads/accounts.",
+        recommendation="Apply Trellix HX emergency security updates for CVE-2026-13403/107101/107105 immediately (CISA KEV due Jan 2, 2027), isolate management interfaces off public internet, and hunt for unauthorized uploads/accounts.",
     ),
     DetectionSignature(
         sig_id="SG-LINUX-NFS-BARRACUDA-0DAY",
@@ -922,6 +922,32 @@ SERVER_SIGNATURES: list[DetectionSignature] = [
         ),
         mitre_query="cyberpanel os command injection rce",
         recommendation="Upgrade CyberPanel immediately to >= 3.0.9, restrict panel port 8090 to trusted admin IPs/VPN, and audit panel logs & cron jobs.",
+    ),
+    DetectionSignature(
+        sig_id="SG-APPLE-WEBKIT-D0WNP0UR-IOS27",
+        title="Apple WebKit 'd0wnp0ur' iOS 27 Exploit Kit (CVE-2026-132519, CVSS 8.8, Active Exploitation)",
+        severity="critical",
+        tactic="Initial Access",
+        technique_ids=("T1189", "T1203"),
+        pattern=re.compile(
+            r"((d0wnp0ur|CVE-2026-132519|webkit.{0,120}(out-of-bounds|ios/?27|exploit.?kit)))",
+            re.I,
+        ),
+        mitre_query="apple webkit out of bounds write ios exploit kit",
+        recommendation="Update all managed Apple mobile devices immediately to iOS/iPadOS >= 27.3 and inspect web proxy/DNS logs for d0wnp0ur drive-by lure domains.",
+    ),
+    DetectionSignature(
+        sig_id="SG-ENTRA-CROSS-TENANT-MSP-ABUSE",
+        title="Foxit Admin Console / MSPbots / Microsoft Entra ID Cross-Tenant App Secret & OAuth Token Abuse",
+        severity="critical",
+        tactic="Credential Access",
+        technique_ids=("T1528", "T1078.004"),
+        pattern=re.compile(
+            r"((foxit.?admin|mspbots|entra.?id|azure.?ad).{0,200}(cross.?tenant|client.?secret|oauth.?abuse|mass.?sign-?in|partner.?permission|unauthorized.?tenant))",
+            re.I,
+        ),
+        mitre_query="microsoft entra id cross tenant oauth client secret abuse",
+        recommendation="Immediately revoke and rotate Microsoft Entra ID client secrets, API keys, and third-party MSP/Foxit OAuth app permissions; review Entra sign-in & audit logs across all tenants.",
     ),
 ]
 
